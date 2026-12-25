@@ -1,6 +1,6 @@
 {
   "short_name": "Rover",
-  "name": "Rover",
+  "name": "Rover for Reddit",
   "icons": [
     {
       "src": "/favicons/192.png",
@@ -17,11 +17,8 @@
   ],
   "start_url": "/",
   "display": "standalone",
-  "theme_color": "#10333a",
+  "theme_color": "#000000",
   "background_color": "#000000",
   "description": "Rover is a mobile web client for Reddit.",
-  "categories": [
-    "social",
-    "news"
-  ]
+  "categories": ["social", "news"]
 }
