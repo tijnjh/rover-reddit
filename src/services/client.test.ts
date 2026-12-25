@@ -8,20 +8,20 @@ vi.mock("./nativeFetch", () => ({ default: vi.fn(), getServerUrl: undefined }));
 describe("buildBaseHeaders", () => {
   it("sends x-cap-user-agent on native Android (survives webview UA stripping)", () => {
     expect(buildBaseHeaders({ android: true, native: true })).toEqual({
-      ["User-Agent"]: "VoyagerApp/1.0",
-      ["x-cap-user-agent"]: "VoyagerApp/1.0",
+      ["User-Agent"]: "RoverApp/1.0",
+      ["x-cap-user-agent"]: "RoverApp/1.0",
     });
   });
 
   it("does not send x-cap-user-agent on web/PWA, even on Android", () => {
     expect(buildBaseHeaders({ android: true, native: false })).toEqual({
-      ["User-Agent"]: "VoyagerApp/1.0",
+      ["User-Agent"]: "RoverApp/1.0",
     });
   });
 
   it("does not send x-cap-user-agent on native iOS", () => {
     expect(buildBaseHeaders({ android: false, native: true })).toEqual({
-      ["User-Agent"]: "VoyagerApp/1.0",
+      ["User-Agent"]: "RoverApp/1.0",
     });
   });
 });

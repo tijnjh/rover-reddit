@@ -37,7 +37,7 @@ const SPECIAL_FEEDS = [
   {
     id: "local",
     type: "local",
-    label: "Local",
+    label: "Popular",
   },
   {
     id: "mod",

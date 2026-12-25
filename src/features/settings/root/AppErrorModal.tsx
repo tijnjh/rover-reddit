@@ -7,19 +7,7 @@ import { useAppSelector } from "#/store";
 export default function AppErrorModal() {
   const errors = useAppSelector((state) => state.settings.errors);
 
-  const reportText = (
-    <>
-      report the issue on{" "}
-      <InAppExternalLink
-        href="https://github.com/aeharding/voyager/issues"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Voyager&apos;s bug tracker
-      </InAppExternalLink>
-      .
-    </>
-  );
+  const reportText = <>restart the app and try again.</>;
 
   // Sometimes Dexie will return a MissingAPIError,
   // sometimes it will return a DatabaseClosedError with MissingAPIError in the message
@@ -31,7 +19,7 @@ export default function AppErrorModal() {
     if (errors.unsupportedSystemWebview) return "Outdated System Webview";
 
     if (errors.database)
-      return "There was an issue setting up Voyager&apos;s database";
+      return "There was an issue setting up Rover&apos;s database";
 
     return "Unknown error";
   })();
@@ -69,10 +57,9 @@ export default function AppErrorModal() {
 
           <p>
             This error occurs in <strong>Lockdown Mode</strong> because certain
-            functionality is disabled that Voyager depends on.{" "}
+            functionality is disabled that Rover depends on.{" "}
             <strong>Please make sure Lockdown Mode is turned off</strong> so
-            Voyager can function properly. For more information on Lockdown
-            Mode,{" "}
+            Rover can function properly. For more information on Lockdown Mode,{" "}
             <InAppExternalLink
               href="https://support.apple.com/en-us/105120"
               target="_blank"

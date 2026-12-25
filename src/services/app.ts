@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 
 import { getPlatform } from "#/helpers/device";
 
-const DEFAULT_LEMMY_SERVERS = getCustomDefaultServers() ?? ["lemmy.zip"];
+const DEFAULT_LEMMY_SERVERS = getCustomDefaultServers() ?? ["reddit.com"];
 
 let _customServers = DEFAULT_LEMMY_SERVERS;
 

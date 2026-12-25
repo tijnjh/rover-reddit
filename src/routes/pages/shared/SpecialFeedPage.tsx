@@ -163,7 +163,7 @@ export function listingTypeTitle(type: ListingType): string {
     case "all":
       return "All";
     case "local":
-      return "Local";
+      return "Popular";
     case "subscribed":
       return "Home";
     case "moderator_view":

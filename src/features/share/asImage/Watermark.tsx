@@ -7,7 +7,7 @@ import styles from "./Watermark.module.css";
 export default function Watermark() {
   return (
     <div className={styles.container}>
-      <div className={styles.text}>Voyager for Lemmy</div>
+      <div className={styles.text}>Rover for Reddit</div>
       <img alt="" src={logo} className={styles.logoImg} />
     </div>
   );

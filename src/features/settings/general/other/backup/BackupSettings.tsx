@@ -132,7 +132,7 @@ export default function BackupSettings() {
 
   function onRestoreFail() {
     presentAlert({
-      message: "Voyager backup file malformed",
+      message: "Rover backup file malformed",
       color: "danger",
     });
   }

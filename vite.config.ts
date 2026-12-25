@@ -9,6 +9,37 @@ import manifest from "./manifest.json" with { type: "json" };
 // Set by the tauri CLI for both `tauri dev` and `tauri build`
 const isTauriBuild = !!process.env.TAURI_ENV_PLATFORM;
 
+// Reddit blocks cross origin browser requests and requires a descriptive
+// User-Agent, so the web build talks to it through this same-origin proxy
+const redditProxy = Object.fromEntries(
+  Object.entries({
+    "/_reddit/auth": "https://www.reddit.com",
+    "/_reddit/api": "https://oauth.reddit.com",
+  }).map(([path, target]) => [
+    path,
+    {
+      target,
+      changeOrigin: true,
+      rewrite: (url: string) => url.slice(path.length),
+      headers: {
+        "User-Agent": "web:rover:v0.1.0 (self-hosted Reddit client)",
+      },
+      configure: (proxy: {
+        on: (
+          event: "proxyReq",
+          listener: (req: { removeHeader: (name: string) => void }) => void,
+        ) => void;
+      }) => {
+        proxy.on("proxyReq", (req) => {
+          req.removeHeader("origin");
+          req.removeHeader("referer");
+          req.removeHeader("cookie");
+        });
+      },
+    },
+  ]),
+);
+
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
@@ -29,7 +60,7 @@ export default defineConfig({
       workbox: {
         // Ionic 9 pushed the main bundle past 4 MiB
         maximumFileSizeToCacheInBytes: 2097152 * 3,
-        navigateFallbackDenylist: [/^\/\.well-known\//],
+        navigateFallbackDenylist: [/^\/\.well-known\//, /^\/_reddit\//],
         runtimeCaching: [
           {
             handler: "StaleWhileRevalidate",
@@ -83,6 +114,10 @@ export default defineConfig({
   server: {
     // tauri.conf.json devUrl expects a fixed port
     strictPort: true,
+    proxy: redditProxy,
+  },
+  preview: {
+    proxy: redditProxy,
   },
   // Don't clear tauri CLI output
   clearScreen: false,

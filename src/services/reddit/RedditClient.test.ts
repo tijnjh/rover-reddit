@@ -1,0 +1,171 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { buildCommentsTreeWithMissing } from "#/helpers/lemmy";
+
+import { buildAccountJwt, usernameFromJwt } from "./auth";
+import RedditClient from "./RedditClient";
+
+const fetchMock = vi.hoisted(() => vi.fn());
+vi.mock("../platformFetch", () => ({ default: fetchMock }));
+
+const link = {
+  id: "abc123",
+  name: "t3_abc123",
+  title: "Hello",
+  author: "alice",
+  author_fullname: "t2_a1",
+  subreddit: "test",
+  subreddit_id: "t5_2qh23",
+  permalink: "/r/test/comments/abc123/hello/",
+  url: "https://example.com/a.jpg",
+  selftext: "",
+  is_self: false,
+  created_utc: 1_700_000_000,
+  edited: false,
+  ups: 10,
+  score: 10,
+  upvote_ratio: 0.8,
+  num_comments: 5,
+  over_18: false,
+  locked: false,
+  stickied: false,
+  hidden: false,
+  saved: false,
+  likes: null,
+  distinguished: null,
+};
+
+const reply = (id: string, parent: string, replies: unknown = "") => ({
+  kind: "t1",
+  data: {
+    id,
+    name: `t1_${id}`,
+    author: "bob",
+    author_fullname: "t2_b2",
+    subreddit: "test",
+    subreddit_id: "t5_2qh23",
+    link_id: "t3_abc123",
+    parent_id: parent,
+    body: "hi >!secret!<",
+    created_utc: 1_700_000_000,
+    edited: false,
+    score: 1,
+    likes: null,
+    saved: false,
+    distinguished: null,
+    replies,
+  },
+});
+
+const listing = (children: unknown[], after: string | null = null) => ({
+  kind: "Listing",
+  data: { after, before: null, children },
+});
+
+const requests: { url: string; body?: string }[] = [];
+
+function respond(url: string): unknown {
+  if (url.includes("access_token"))
+    return { access_token: "token", expires_in: 3600 };
+  if (url.includes("/api/info")) return listing([{ kind: "t3", data: link }]);
+  if (url.includes("/comments/abc123"))
+    return [
+      listing([{ kind: "t3", data: link }]),
+      listing([
+        reply(
+          "c1",
+          "t3_abc123",
+          listing([
+            reply("c2", "t1_c1"),
+            { kind: "more", data: { count: 3, children: ["c3"] } },
+          ]),
+        ),
+        { kind: "more", data: { count: 1, children: ["c9"] } },
+      ]),
+    ];
+  if (url.includes("/api/morechildren"))
+    return { json: { data: { things: [reply("c9", "t3_abc123")] } } };
+
+  return listing([{ kind: "t3", data: link }], "t3_next");
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem("rover-reddit-client-id", "client");
+  requests.length = 0;
+  fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
+    requests.push({ url, body: init.body as string | undefined });
+    return new Response(JSON.stringify(respond(url)));
+  });
+});
+
+describe("RedditClient", () => {
+  it("maps a feed, using an app-only token when logged out", async () => {
+    const result = await new RedditClient(undefined).getPosts({
+      community_name: "test",
+      mode: "lemmyv0",
+      sort: "TopWeek",
+    });
+
+    expect(requests[0]!.body).toContain("installed_client");
+    expect(requests[1]!.url).toContain("/r/test/top?t=week");
+    expect(result.next_page).toBe("t3_next");
+
+    const { post, community } = result.data[0]!;
+    expect(post.url).toBe("https://example.com/a.jpg");
+    expect(post.upvotes - post.downvotes).toBe(10);
+    expect(community.name).toBe("test");
+  });
+
+  it("builds a comment tree and pages in withheld comments", async () => {
+    const client = new RedditClient(undefined);
+    const first = await client.getComments({ post_id: parseInt("abc123", 36) });
+    await client.getPosts({ community_name: "test" });
+
+    const [root] = buildCommentsTreeWithMissing(first.data, false);
+    expect(root!.children).toHaveLength(1);
+    expect(root!.missing).toBe(3);
+    expect(root!.comment_view.comment.content).toContain("::: spoiler");
+
+    const second = await client.getComments({
+      post_id: parseInt("abc123", 36),
+      page_cursor: first.next_page,
+    });
+    expect(second.data.map((c) => c.comment.path)).toEqual([
+      `0.${parseInt("c9", 36)}`,
+    ]);
+    expect(second.next_page).toBeUndefined();
+  });
+
+  it("votes and reflects the new score", async () => {
+    const view = await client().likePost({ post_id: 1, is_upvote: true });
+
+    expect(view.post_view.my_vote).toBe(1);
+    expect(view.post_view.post.score).toBe(11);
+    expect(requests.at(-1)!.body).toContain("dir=1");
+  });
+
+  it("refuses to write when logged out", async () => {
+    await expect(
+      new RedditClient(undefined).savePost({ post_id: 1, save: true }),
+    ).rejects.toThrow("Log in");
+  });
+
+  it("round trips the account pointer", () => {
+    expect(usernameFromJwt(buildAccountJwt("some_user-1"))).toBe("some_user-1");
+  });
+});
+
+function client() {
+  localStorage.setItem(
+    "rover-reddit-sessions",
+    JSON.stringify({
+      alice: {
+        clientId: "client",
+        accessToken: "user-token",
+        expiresAt: Date.now() + 60_000,
+      },
+    }),
+  );
+  return new RedditClient("alice");
+}

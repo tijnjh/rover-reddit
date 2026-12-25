@@ -1,0 +1,328 @@
+import {
+  Comment,
+  CommentView,
+  Community,
+  CommunityView,
+  Person,
+  PersonView,
+  Post,
+  PostView,
+} from "threadiverse";
+
+import { remember, toNumericId } from "./ids";
+import {
+  RedditComment,
+  RedditLink,
+  RedditSubreddit,
+  RedditUser,
+} from "./types";
+
+const WEB = "https://reddit.com";
+
+const iso = (seconds: number) => new Date(seconds * 1_000).toISOString();
+
+const clean = (url: string | undefined | null) =>
+  url && url.startsWith("http") ? url.replaceAll("&amp;", "&") : undefined;
+
+/** Reddit markdown differs from Lemmy's only in a few places */
+export function convertMarkdown(markdown: string): string {
+  return (
+    markdown
+      // spoilers: >!hidden!<
+      .replace(/>!\s?(.+?)\s?!</g, "\n::: spoiler Spoiler\n$1\n:::\n")
+      // superscript: ^(some words) and ^word
+      .replace(/\^\(([^)\n]+)\)/g, (_, text: string) => `^${text}^`)
+      .replace(/(^|[^[\\^])\^([^\s^()]+)(?!\^)/g, "$1^$2^")
+      .replaceAll("&#x200B;", "")
+  );
+}
+
+export function person(
+  name: string,
+  fullname: string | undefined,
+  user?: RedditUser,
+): Person {
+  // Deleted users have no id
+  const id = fullname ? toNumericId(fullname) : hash(name);
+  remember("person", id, name);
+
+  return {
+    id,
+    name,
+    ap_id: `${WEB}/u/${name}`,
+    local: true,
+    deleted: name === "[deleted]",
+    bot_account: name === "AutoModerator",
+    avatar: clean(user?.snoovatar_img) ?? clean(user?.icon_img),
+    bio: user?.subreddit?.public_description || undefined,
+    published_at: iso(user?.created_utc ?? 0),
+    post_count: user?.link_karma ?? 0,
+    comment_count: user?.comment_karma ?? 0,
+  };
+}
+
+function hash(text: string) {
+  let result = 0;
+  for (const char of text) result = (result * 31 + char.charCodeAt(0)) >>> 0;
+  return result;
+}
+
+export function community(
+  name: string,
+  fullname: string,
+  sub?: RedditSubreddit,
+): Community {
+  const id = toNumericId(fullname);
+  remember("community", id, name);
+
+  return {
+    id,
+    name,
+    title: sub?.title || name,
+    ap_id: `${WEB}/r/${name}`,
+    local: true,
+    deleted: false,
+    removed: false,
+    nsfw: !!sub?.over18,
+    posting_restricted_to_mods: sub?.subreddit_type === "restricted",
+    visibility: "public",
+    published_at: iso(sub?.created_utc ?? 0),
+    summary: sub?.public_description || undefined,
+    sidebar: sub?.description ? convertMarkdown(sub.description) : undefined,
+    icon: clean(sub?.community_icon) ?? clean(sub?.icon_img),
+    banner: clean(sub?.banner_background_image) ?? clean(sub?.banner_img),
+    subscribers: sub?.subscribers ?? 0,
+    subscribers_local: sub?.subscribers ?? 0,
+    posts: 0,
+    comments: 0,
+    users_active_day: sub?.active_user_count ?? 0,
+    users_active_week: 0,
+    users_active_month: 0,
+    users_active_half_year: 0,
+  };
+}
+
+export function communityView(
+  sub: RedditSubreddit,
+  subscribed = !!sub.user_is_subscriber,
+): CommunityView {
+  return {
+    community: community(sub.display_name, sub.name, sub),
+    subscribed: subscribed ? "Subscribed" : "NotSubscribed",
+    blocked: false,
+    notifications: "replies_and_mentions",
+  };
+}
+
+export function personView(user: RedditUser): PersonView {
+  return {
+    person: person(user.name, `t2_${user.id}`, user),
+    is_admin: false,
+  };
+}
+
+function media(link: RedditLink): {
+  url?: string;
+  thumbnail_url?: string;
+  url_content_type?: string;
+  extraBody?: string;
+} {
+  const preview = clean(link.preview?.images[0]?.source.url);
+
+  if (link.is_gallery && link.media_metadata) {
+    const images = (link.gallery_data?.items ?? []).flatMap(({ media_id }) => {
+      const source = link.media_metadata![media_id]?.s;
+      const url = clean(source?.u ?? source?.gif);
+      return url ? [url] : [];
+    });
+
+    return {
+      url: images[0],
+      thumbnail_url: images[0],
+      url_content_type: "image/jpeg",
+      extraBody: images
+        .slice(1)
+        .map((url, i) => `![Image ${i + 2}](${url})`)
+        .join("\n\n"),
+    };
+  }
+
+  const video = link.media?.reddit_video?.fallback_url;
+  if (video)
+    return {
+      url: clean(video),
+      thumbnail_url: preview,
+      url_content_type: "video/mp4",
+    };
+
+  if (link.is_self) return {};
+
+  // Crossposts and the like use relative URLs
+  const url = link.url.startsWith("/") ? `${WEB}${link.url}` : link.url;
+
+  return {
+    url: clean(url),
+    thumbnail_url: preview ?? clean(link.thumbnail),
+    url_content_type: link.post_hint === "image" ? "image/jpeg" : undefined,
+  };
+}
+
+export function post(link: RedditLink): Post {
+  const id = toNumericId(link.id);
+  remember("post", id, link.id);
+
+  const { extraBody, ...urls } = media(link);
+  const body = [convertMarkdown(link.selftext || ""), extraBody]
+    .filter(Boolean)
+    .join("\n\n");
+
+  // Reddit hides downvote counts; reconstruct them from the ratio
+  const ratio = link.upvote_ratio;
+  const downvotes =
+    ratio && ratio > 0.5
+      ? Math.round((link.score * (1 - ratio)) / (2 * ratio - 1))
+      : 0;
+
+  return {
+    id,
+    name: link.title,
+    body: body || undefined,
+    ...urls,
+    ap_id: `${WEB}${link.permalink}`,
+    local: true,
+    community_id: toNumericId(link.subreddit_id),
+    creator_id: person(link.author, link.author_fullname).id,
+    published_at: iso(link.created_utc),
+    updated_at: link.edited ? iso(link.edited) : undefined,
+    score: link.score,
+    upvotes: link.score + downvotes,
+    downvotes,
+    comments: link.num_comments,
+    nsfw: link.over_18,
+    locked: link.locked,
+    deleted: link.author === "[deleted]",
+    removed: !!link.removed_by_category,
+    featured_community: link.stickied,
+    featured_local: false,
+    language_id: 0,
+  };
+}
+
+const myVote = (likes: boolean | null) =>
+  likes === null || likes === undefined ? undefined : likes ? 1 : -1;
+
+export function postView(link: RedditLink): PostView {
+  const converted = post(link);
+
+  return {
+    post: converted,
+    creator: person(link.author, link.author_fullname),
+    community: community(link.subreddit, link.subreddit_id),
+    creator_is_moderator: link.distinguished === "moderator",
+    creator_is_admin: link.distinguished === "admin",
+    creator_banned_from_community: false,
+    creator_blocked: false,
+    banned_from_community: false,
+    hidden: link.hidden,
+    saved: link.saved,
+    read: false,
+    my_vote: myVote(link.likes),
+    subscribed: "NotSubscribed",
+    notifications: "replies_and_mentions",
+    unread_comments: converted.comments,
+    tags: [],
+  };
+}
+
+export function comment(
+  data: RedditComment,
+  path: string,
+  childCount: number,
+): Comment {
+  const id = toNumericId(data.id);
+  remember("comment", id, `${data.link_id.slice(3)}:${path}`);
+
+  return {
+    id,
+    path,
+    child_count: childCount,
+    content: convertMarkdown(data.body),
+    creator_id: person(data.author, data.author_fullname).id,
+    post_id: toNumericId(data.link_id),
+    ap_id: `${WEB}/r/${data.subreddit}/comments/${data.link_id.slice(3)}/_/${data.id}/`,
+    local: true,
+    deleted: data.body === "[deleted]",
+    removed: data.body === "[removed]",
+    distinguished: !!data.distinguished,
+    published_at: iso(data.created_utc),
+    updated_at: data.edited ? iso(data.edited) : undefined,
+    score: data.score,
+    upvotes: Math.max(data.score, 0),
+    downvotes: Math.max(-data.score, 0),
+    language_id: 0,
+  };
+}
+
+/** Listings outside of a thread only carry a summary of the parent post */
+function summaryPost(data: RedditComment): Post {
+  const id36 = data.link_id.slice(3);
+
+  return post({
+    id: id36,
+    name: data.link_id,
+    title: data.link_title ?? "Post",
+    author: "[deleted]",
+    subreddit: data.subreddit,
+    subreddit_id: data.subreddit_id,
+    permalink:
+      data.link_permalink?.replace(/^https:\/\/www\.reddit\.com/, "") ??
+      `/r/${data.subreddit}/comments/${id36}/`,
+    url: "",
+    selftext: "",
+    is_self: true,
+    created_utc: data.created_utc,
+    edited: false,
+    ups: 0,
+    score: 0,
+    num_comments: data.num_comments ?? 0,
+    over_18: !!data.over_18,
+    spoiler: false,
+    locked: false,
+    stickied: false,
+    hidden: false,
+    saved: false,
+    likes: null,
+    distinguished: null,
+  });
+}
+
+/** Path for a comment seen outside of its thread */
+export function loosePath(data: RedditComment): string {
+  const id = toNumericId(data.id);
+  return data.parent_id.startsWith("t1_")
+    ? `0.${toNumericId(data.parent_id)}.${id}`
+    : `0.${id}`;
+}
+
+export function commentView(
+  data: RedditComment,
+  {
+    path = loosePath(data),
+    childCount = 0,
+    parentPost = summaryPost(data),
+  }: { path?: string; childCount?: number; parentPost?: Post } = {},
+): CommentView {
+  return {
+    comment: comment(data, path, childCount),
+    post: parentPost,
+    creator: person(data.author, data.author_fullname),
+    community: community(data.subreddit, data.subreddit_id),
+    creator_is_moderator: data.distinguished === "moderator",
+    creator_is_admin: data.distinguished === "admin",
+    creator_banned_from_community: false,
+    banned_from_community: false,
+    my_vote: myVote(data.likes),
+    saved: data.saved,
+    subscribed: "NotSubscribed",
+  };
+}

@@ -1,0 +1,1055 @@
+import {
+  BaseClient,
+  CommentView,
+  GetComments,
+  GetPosts,
+  GetSiteResponse,
+  ListCommunities,
+  ListingType,
+  ListPersonContent,
+  Notification,
+  NotificationView,
+  PageCursor,
+  PostView,
+  ProviderCapabilities,
+  providerCapabilities,
+  Search,
+  ThreadiverseClient,
+  UnsupportedError,
+} from "threadiverse";
+
+import { revokeSession } from "./auth";
+import { flattenComments, flattenMoreChildren } from "./comments";
+import { REDDIT_INSTANCE } from "./config";
+import {
+  commentView,
+  community,
+  communityView,
+  convertMarkdown,
+  person,
+  personView,
+  postView,
+} from "./convert";
+import { createHttp, Http, Params } from "./http";
+import { recall, remember, toId36, toNumericId } from "./ids";
+import {
+  CommentThing,
+  Listing,
+  RedditComment,
+  RedditLink,
+  RedditMessage,
+  RedditSubreddit,
+  RedditUser,
+  Thing,
+} from "./types";
+
+type LinkThing = Thing<"t3", RedditLink>;
+type SubThing = Thing<"t5", RedditSubreddit>;
+type ContentThing = LinkThing | Thing<"t1", RedditComment>;
+type InboxThing = Thing<"t1", RedditComment> | Thing<"t4", RedditMessage>;
+
+const unsupported = async (): Promise<never> => {
+  throw new UnsupportedError("Reddit doesn't offer this to third party apps");
+};
+
+const supported: ProviderCapabilities = Object.freeze({
+  ...providerCapabilities.lemmyv0,
+  banFromCommunity: false,
+  blockCommunity: false,
+  blockInstance: false,
+  createPrivateMessageReport: false,
+  deleteImage: false,
+  editCommunityNotifications: false,
+  editPostNotifications: false,
+  featurePost: false,
+  getCaptcha: false,
+  getFederatedInstances: false,
+  getModlog: false,
+  listCommentReports: false,
+  listPostReports: false,
+  listReports: false,
+  register: false,
+  resolveCommentReport: false,
+  resolvePostReport: false,
+  saveUserSettings: false,
+  uploadImage: false,
+});
+
+const limitOf = (limit: number | undefined, fallback = 25) =>
+  Math.min(limit ?? fallback, 100);
+
+const after = (cursor: PageCursor | undefined) =>
+  typeof cursor === "string" ? cursor : undefined;
+
+const nextPage = (listing: Listing<unknown>) => listing.data.after ?? undefined;
+
+function postSort(sort: string | undefined): [string, string | undefined] {
+  switch (sort) {
+    case "New":
+      return ["new", undefined];
+    case "Controversial":
+      return ["controversial", "all"];
+    case "Scaled":
+      return ["rising", undefined];
+    case "TopHour":
+      return ["top", "hour"];
+    case "TopSixHour":
+    case "TopTwelveHour":
+    case "TopDay":
+      return ["top", "day"];
+    case "TopWeek":
+      return ["top", "week"];
+    case "TopMonth":
+      return ["top", "month"];
+    case "TopThreeMonths":
+    case "TopSixMonths":
+    case "TopNineMonths":
+    case "TopYear":
+      return ["top", "year"];
+    case "TopAll":
+    case "MostComments":
+      return ["top", "all"];
+    default:
+      return ["hot", undefined];
+  }
+}
+
+function commentSort(sort: string | undefined) {
+  switch (sort) {
+    case "Top":
+      return "top";
+    case "New":
+      return "new";
+    case "Old":
+      return "old";
+    case "Controversial":
+      return "controversial";
+    default:
+      return "confidence";
+  }
+}
+
+export default class RedditClient extends BaseClient {
+  private http: Http;
+
+  constructor(private username: string | undefined) {
+    super();
+    this.http = createHttp(username);
+  }
+
+  // The members ThreadiverseClient adds on top of BaseClient.
+  // Rover presents itself as Lemmy v0 so the UI offers those sort options.
+  get mode() {
+    return "lemmyv0" as const;
+  }
+
+  get software() {
+    return {
+      name: "lemmy",
+      version: "0.19.0",
+    } as ThreadiverseClient["software"];
+  }
+
+  get capabilities() {
+    return supported;
+  }
+
+  async connect() {
+    return {
+      mode: this.mode,
+      software: this.software,
+      capabilities: this.capabilities,
+    };
+  }
+
+  async supports(endpoint: keyof ProviderCapabilities) {
+    return supported[endpoint];
+  }
+
+  private me() {
+    if (!this.username)
+      throw new UnsupportedError("Log in to Reddit to do that");
+    return this.username;
+  }
+
+  private postId36(id: number) {
+    return recall("post", id) ?? toId36(id);
+  }
+
+  private userName(id: number) {
+    const name = recall("person", id);
+    if (!name) throw new UnsupportedError("Unknown user");
+    return name;
+  }
+
+  private subredditName(id: number) {
+    const name = recall("community", id);
+    if (!name) throw new UnsupportedError("Unknown subreddit");
+    return name;
+  }
+
+  private async fetchLink(id: number): Promise<PostView> {
+    const listing = await this.http.get<Listing<LinkThing>>("/api/info", {
+      id: `t3_${this.postId36(id)}`,
+    });
+    const link = listing.data.children[0];
+    if (!link) throw new UnsupportedError("Post not found");
+    return postView(link.data);
+  }
+
+  private async fetchComment(id: number): Promise<CommentView> {
+    const listing = await this.http.get<Listing<Thing<"t1", RedditComment>>>(
+      "/api/info",
+      { id: `t1_${toId36(id)}` },
+    );
+    const found = listing.data.children[0];
+    if (!found) throw new UnsupportedError("Comment not found");
+    return commentView(found.data, { path: this.knownPath(id) });
+  }
+
+  private knownPath(id: number) {
+    return recall("comment", id)?.split(":")[1];
+  }
+
+  // MARK: Session
+
+  async login(): Promise<never> {
+    throw new UnsupportedError("Rover logs in through reddit.com");
+  }
+
+  async logout() {
+    if (this.username) await revokeSession(this.username);
+  }
+
+  register = unsupported;
+  getCaptcha = unsupported;
+  saveUserSettings = unsupported;
+
+  async getSite(): Promise<GetSiteResponse> {
+    const site: GetSiteResponse = {
+      version: this.software.version,
+      admins: [],
+      site_view: {
+        site: { name: "Reddit", ap_id: `https://${REDDIT_INSTANCE}` },
+        local_site: {
+          captcha_enabled: false,
+          email_verification_required: false,
+          registration_mode: "closed",
+          comment_downvotes: "all",
+          comment_upvotes: "all",
+          post_downvotes: "all",
+          post_upvotes: "all",
+          posts: 0,
+          comments: 0,
+          communities: 0,
+          users: 0,
+          users_active_day: 0,
+          users_active_week: 0,
+          users_active_month: 0,
+          users_active_half_year: 0,
+        },
+      },
+    };
+
+    if (!this.username) return site;
+
+    const [user, subscriptions, moderated] = await Promise.all([
+      this.http.get<RedditUser>("/api/v1/me"),
+      this.allSubreddits("subscriber"),
+      this.allSubreddits("moderator"),
+    ]);
+    const me = person(user.name, `t2_${user.id}`, user);
+
+    site.my_user = {
+      local_user_view: {
+        person: me,
+        local_user: { admin: false, show_nsfw: true },
+      },
+      follows: subscriptions.map((sub) => ({
+        community: community(sub.display_name, sub.name, sub),
+        follower: me,
+      })),
+      moderates: moderated.map((sub) => ({
+        community: community(sub.display_name, sub.name, sub),
+        moderator: me,
+      })),
+      community_blocks: [],
+      instance_blocks: [],
+      person_blocks: [],
+    };
+
+    return site;
+  }
+
+  private async allSubreddits(where: "subscriber" | "moderator") {
+    const result: RedditSubreddit[] = [];
+    let cursor: string | undefined;
+
+    // Capped to stay inside Reddit's rate limit
+    for (let page = 0; page < 10; page++) {
+      const listing = await this.http.get<Listing<SubThing>>(
+        `/subreddits/mine/${where}`,
+        { limit: 100, after: cursor },
+      );
+      result.push(...listing.data.children.map((c) => c.data));
+      cursor = nextPage(listing);
+      if (!cursor) break;
+    }
+
+    return result;
+  }
+
+  // MARK: Posts
+
+  private feedPrefix(type: ListingType | undefined) {
+    switch (type) {
+      case "subscribed":
+        // Logged out there's no home feed
+        return this.username ? "" : "/r/popular";
+      case "moderator_view":
+        return "/r/mod";
+      case "local":
+        return "/r/popular";
+      default:
+        return "/r/all";
+    }
+  }
+
+  async getPosts(payload: GetPosts) {
+    const [sort, t] = postSort(payload.sort as string | undefined);
+    const name =
+      payload.community_name?.split("@")[0] ??
+      (payload.community_id
+        ? this.subredditName(payload.community_id)
+        : undefined);
+    const prefix = name ? `/r/${name}` : this.feedPrefix(payload.type_);
+
+    const listing = await this.http.get<Listing<LinkThing>>(
+      `${prefix}/${sort}`,
+      {
+        t,
+        limit: limitOf(payload.limit),
+        after: after(payload.page_cursor),
+        sr_detail: false,
+      },
+    );
+
+    return {
+      data: listing.data.children.map((c) => postView(c.data)),
+      next_page: nextPage(listing),
+    };
+  }
+
+  async getPost(payload: { id: number; comment_id?: number }) {
+    const stored = payload.comment_id
+      ? recall("comment", payload.comment_id)
+      : undefined;
+    const id = stored
+      ? toNumericId(stored.split(":")[0]!)
+      : (payload.id as number);
+
+    return { post_view: await this.fetchLink(id) };
+  }
+
+  async createPost(payload: Parameters<BaseClient["createPost"]>[0]) {
+    this.me();
+    const response = await this.http.post<{ json: { data: { id: string } } }>(
+      "/api/submit",
+      {
+        api_type: "json",
+        sr: this.subredditName(payload.community_id),
+        title: payload.name,
+        kind: payload.url ? "link" : "self",
+        url: payload.url,
+        text: payload.url ? undefined : (payload.body ?? ""),
+        nsfw: payload.nsfw,
+      },
+    );
+
+    return {
+      post_view: await this.fetchLink(toNumericId(response.json.data.id)),
+    };
+  }
+
+  async editPost(payload: Parameters<BaseClient["editPost"]>[0]) {
+    // Reddit only allows editing the text of self posts (and NSFW marking)
+    const thing_id = `t3_${this.postId36(payload.post_id)}`;
+    if (typeof payload.body === "string")
+      await this.http.post("/api/editusertext", {
+        api_type: "json",
+        thing_id,
+        text: payload.body,
+      });
+    if (payload.nsfw !== undefined)
+      await this.http.post(payload.nsfw ? "/api/marknsfw" : "/api/unmarknsfw", {
+        id: thing_id,
+      });
+
+    return { post_view: await this.fetchLink(payload.post_id) };
+  }
+
+  private async act(path: string, form: Params) {
+    this.me();
+    await this.http.post(path, form);
+  }
+
+  async likePost(payload: { post_id: number; is_upvote?: boolean }) {
+    const view = await this.fetchLink(payload.post_id);
+    const vote = voteValue(payload.is_upvote);
+    await this.act("/api/vote", {
+      id: `t3_${this.postId36(payload.post_id)}`,
+      dir: vote,
+    });
+    applyVote(view.post, view.my_vote ?? 0, vote);
+
+    return { post_view: { ...view, my_vote: vote || undefined } };
+  }
+
+  async savePost(payload: { post_id: number; save: boolean }) {
+    await this.act(payload.save ? "/api/save" : "/api/unsave", {
+      id: `t3_${this.postId36(payload.post_id)}`,
+    });
+    const view = await this.fetchLink(payload.post_id);
+    return { post_view: { ...view, saved: payload.save } };
+  }
+
+  async deletePost(payload: { post_id: number; deleted: boolean }) {
+    if (!payload.deleted)
+      throw new UnsupportedError("Reddit can't restore deleted posts");
+
+    const view = await this.fetchLink(payload.post_id);
+    await this.act("/api/del", {
+      id: `t3_${this.postId36(payload.post_id)}`,
+    });
+    return {
+      post_view: { ...view, post: { ...view.post, deleted: true } },
+    };
+  }
+
+  // Reddit keeps no read state for posts
+  async markPostAsRead() {}
+
+  // MARK: Comments
+
+  async getComments(payload: GetComments) {
+    const sort = commentSort(payload.sort as string | undefined);
+    const data: CommentView[] = [];
+
+    // Following pages of a thread
+    if (typeof payload.page_cursor === "string") {
+      const { postId, ids } = JSON.parse(payload.page_cursor) as {
+        postId: string;
+        ids: string[];
+      };
+      const parentPost = (await this.fetchLink(toNumericId(postId))).post;
+      const response = await this.http.post<{
+        json: { data: { things: CommentThing[] } };
+      }>("/api/morechildren", {
+        api_type: "json",
+        link_id: `t3_${postId}`,
+        children: ids.slice(0, 100).join(","),
+        sort,
+        limit_children: false,
+      });
+      const rest = ids.slice(100);
+
+      return {
+        data: flattenMoreChildren(response.json.data.things, parentPost),
+        next_page: rest.length
+          ? JSON.stringify({ postId, ids: rest })
+          : undefined,
+      };
+    }
+
+    const commentId = payload.parent_id;
+    const stored = commentId ? recall("comment", commentId) : undefined;
+    let postId =
+      stored?.split(":")[0] ??
+      (payload.post_id ? this.postId36(payload.post_id) : undefined);
+
+    // A comment opened from a link: look up which thread it's in
+    if (!postId && commentId)
+      postId = (await this.fetchComment(commentId)).post.id.toString(36);
+
+    if (!postId) return { data };
+
+    const [links, comments] = await this.http.get<
+      [Listing<LinkThing>, Listing<CommentThing>]
+    >(`/comments/${postId}`, {
+      comment: commentId ? toId36(commentId) : undefined,
+      sort,
+      // Lemmy counts depth from the post, Reddit from the requested comment
+      depth: Math.min(payload.max_depth ?? 8, 10),
+      limit: commentId ? 200 : limitOf(payload.limit, 100),
+    });
+
+    const parentPost = postView(links.data.children[0]!.data).post;
+    const parentPath =
+      stored?.split(":")[1]?.split(".").slice(0, -1).join(".") || "0";
+    const more = flattenComments(
+      comments.data.children,
+      parentPath,
+      parentPost,
+      data,
+    );
+
+    return {
+      data,
+      next_page: more.length
+        ? JSON.stringify({ postId, ids: more })
+        : undefined,
+    };
+  }
+
+  async createComment(payload: Parameters<BaseClient["createComment"]>[0]) {
+    this.me();
+    const postId = this.postId36(payload.post_id);
+    const response = await this.http.post<{
+      json: { data: { things: Thing<"t1", RedditComment>[] } };
+    }>("/api/comment", {
+      api_type: "json",
+      thing_id: payload.parent_id
+        ? `t1_${toId36(payload.parent_id)}`
+        : `t3_${postId}`,
+      text: payload.content,
+    });
+
+    const created = response.json.data.things[0]!.data;
+    const parentPath = payload.parent_id
+      ? (this.knownPath(payload.parent_id) ?? `0.${payload.parent_id}`)
+      : "0";
+
+    return {
+      comment_view: commentView(created, {
+        path: `${parentPath}.${toNumericId(created.id)}`,
+        parentPost: (await this.fetchLink(payload.post_id)).post,
+      }),
+    };
+  }
+
+  async editComment(payload: { comment_id: number; content?: string }) {
+    await this.act("/api/editusertext", {
+      api_type: "json",
+      thing_id: `t1_${toId36(payload.comment_id)}`,
+      text: payload.content ?? "",
+    });
+    const view = await this.fetchComment(payload.comment_id);
+    view.comment.content = convertMarkdown(payload.content ?? "");
+    return { comment_view: view };
+  }
+
+  async likeComment(payload: { comment_id: number; is_upvote?: boolean }) {
+    const view = await this.fetchComment(payload.comment_id);
+    const vote = voteValue(payload.is_upvote);
+    await this.act("/api/vote", {
+      id: `t1_${toId36(payload.comment_id)}`,
+      dir: vote,
+    });
+    applyVote(view.comment, view.my_vote ?? 0, vote);
+
+    return { comment_view: { ...view, my_vote: vote || undefined } };
+  }
+
+  async saveComment(payload: { comment_id: number; save: boolean }) {
+    await this.act(payload.save ? "/api/save" : "/api/unsave", {
+      id: `t1_${toId36(payload.comment_id)}`,
+    });
+    const view = await this.fetchComment(payload.comment_id);
+    return { comment_view: { ...view, saved: payload.save } };
+  }
+
+  async deleteComment(payload: { comment_id: number; deleted: boolean }) {
+    if (!payload.deleted)
+      throw new UnsupportedError("Reddit can't restore deleted comments");
+
+    const view = await this.fetchComment(payload.comment_id);
+    await this.act("/api/del", { id: `t1_${toId36(payload.comment_id)}` });
+    view.comment.deleted = true;
+    return { comment_view: view };
+  }
+
+  // MARK: Subreddits
+
+  async getCommunity(payload: { id?: number; name?: string }) {
+    const name = payload.name?.split("@")[0] ?? this.subredditName(payload.id!);
+    const response = await this.http.get<SubThing>(`/r/${name}/about`);
+    // Nonexistent subreddits redirect to a search listing
+    if (response.kind !== "t5")
+      throw new UnsupportedError("Subreddit not found");
+
+    return {
+      community_view: communityView(response.data),
+      moderators: [],
+    };
+  }
+
+  async listCommunities(payload: ListCommunities) {
+    const path =
+      payload.type_ === "subscribed" && this.username
+        ? "/subreddits/mine/subscriber"
+        : "/subreddits/popular";
+    const listing = await this.http.get<Listing<SubThing>>(path, {
+      limit: limitOf(payload.limit),
+      after: after(payload.page_cursor),
+    });
+
+    return {
+      data: listing.data.children.map((c) => communityView(c.data)),
+      next_page: nextPage(listing),
+    };
+  }
+
+  async getRandomCommunity() {
+    const listing = await this.http.get<Listing<SubThing>>(
+      "/subreddits/popular",
+      { limit: 100 },
+    );
+    const subs = listing.data.children;
+    const pick = subs[Math.floor(Math.random() * subs.length)]!;
+    return { community_view: communityView(pick.data) };
+  }
+
+  async followCommunity(payload: { community_id: number; follow: boolean }) {
+    const name = this.subredditName(payload.community_id);
+    await this.act("/api/subscribe", {
+      action: payload.follow ? "sub" : "unsub",
+      sr_name: name,
+    });
+    const { community_view } = await this.getCommunity({ name });
+
+    return {
+      community_view: {
+        ...community_view,
+        subscribed: payload.follow
+          ? ("Subscribed" as const)
+          : ("NotSubscribed" as const),
+      },
+    };
+  }
+
+  blockCommunity = unsupported;
+  blockInstance = unsupported;
+  editCommunityNotifications = unsupported;
+  editPostNotifications = unsupported;
+  getFederatedInstances = unsupported;
+
+  // MARK: Users
+
+  private async fetchUser(name: string) {
+    const response = await this.http.get<Thing<"t2", RedditUser>>(
+      `/user/${name}/about`,
+    );
+    return personView(response.data);
+  }
+
+  async getPersonDetails(
+    payload: { person_id: number } | { username: string },
+  ) {
+    const name =
+      "username" in payload
+        ? payload.username.split("@")[0]!
+        : this.userName(payload.person_id);
+
+    return { person_view: await this.fetchUser(name), moderates: [] };
+  }
+
+  async blockPerson(payload: { person_id: number; block: boolean }) {
+    const name = this.userName(payload.person_id);
+    if (payload.block) await this.act("/api/block_user", { name });
+    else throw new UnsupportedError("Unblock users on reddit.com");
+
+    return { person_view: await this.fetchUser(name) };
+  }
+
+  private async userContent(path: string, params: Params) {
+    const listing = await this.http.get<Listing<ContentThing>>(path, params);
+
+    return {
+      data: listing.data.children.map((child) =>
+        child.kind === "t3" ? postView(child.data) : commentView(child.data),
+      ),
+      next_page: nextPage(listing),
+    };
+  }
+
+  async listPersonContent(payload: ListPersonContent) {
+    const name =
+      ("username" in payload && payload.username?.split("@")[0]) ||
+      this.userName(payload.person_id!);
+    const where =
+      payload.type === "posts"
+        ? "submitted"
+        : payload.type === "comments"
+          ? "comments"
+          : "overview";
+    const [sort, t] = postSort((payload.sort as string | undefined) ?? "New");
+
+    return this.userContent(`/user/${name}/${where}`, {
+      sort,
+      t,
+      limit: limitOf(payload.limit),
+      after: after(payload.page_cursor),
+    });
+  }
+
+  async listPersonSaved(payload: { limit?: number; page_cursor?: PageCursor }) {
+    return this.userContent(`/user/${this.me()}/saved`, {
+      limit: limitOf(payload.limit),
+      after: after(payload.page_cursor),
+    });
+  }
+
+  async listPersonLiked(payload: {
+    like_type: "liked_only" | "disliked_only";
+    limit?: number;
+    page_cursor?: PageCursor;
+  }) {
+    const where = payload.like_type === "liked_only" ? "upvoted" : "downvoted";
+
+    return this.userContent(`/user/${this.me()}/${where}`, {
+      limit: limitOf(payload.limit),
+      after: after(payload.page_cursor),
+    });
+  }
+
+  // MARK: Search
+
+  async search(payload: Search) {
+    const q = payload.search_term;
+    const params = {
+      q,
+      limit: limitOf(payload.limit),
+      after: after(payload.page_cursor),
+      include_over_18: "on",
+    };
+
+    switch (payload.type_) {
+      case "communities": {
+        const listing = await this.http.get<Listing<SubThing>>(
+          "/subreddits/search",
+          params,
+        );
+        return {
+          data: listing.data.children.map((c) => communityView(c.data)),
+          next_page: nextPage(listing),
+        };
+      }
+      case "users": {
+        const listing = await this.http.get<Listing<Thing<"t2", RedditUser>>>(
+          "/users/search",
+          params,
+        );
+        return {
+          data: listing.data.children
+            .filter((c) => !c.data.is_suspended)
+            .map((c) => personView(c.data)),
+          next_page: nextPage(listing),
+        };
+      }
+      case "comments":
+        // Reddit has no comment search in its API
+        return { data: [] };
+      default: {
+        const name =
+          payload.community_name?.split("@")[0] ??
+          (payload.community_id
+            ? this.subredditName(payload.community_id)
+            : undefined);
+        const [sort, t] = postSort((payload as { sort?: string }).sort);
+        const listing = await this.http.get<Listing<LinkThing>>(
+          name ? `/r/${name}/search` : "/search",
+          {
+            ...params,
+            restrict_sr: name ? "on" : undefined,
+            sort: sort === "rising" || sort === "hot" ? "relevance" : sort,
+            t,
+            type: "link",
+          },
+        );
+        return {
+          data: listing.data.children.map((c) => postView(c.data)),
+          next_page: nextPage(listing),
+        };
+      }
+    }
+  }
+
+  async resolveObject(payload: { q: string }) {
+    const url = new URL(payload.q, `https://${REDDIT_INSTANCE}`);
+    const [, type, name, section, postId, , commentId] =
+      url.pathname.split("/");
+
+    if (type === "r" && section === "comments" && commentId)
+      return { comment: await this.fetchComment(toNumericId(commentId)) };
+    if (type === "r" && section === "comments" && postId)
+      return { post: await this.fetchLink(toNumericId(postId)) };
+    if (type === "r" && name)
+      return {
+        community: (await this.getCommunity({ name })).community_view,
+      };
+    if ((type === "u" || type === "user") && name)
+      return { person: await this.fetchUser(name) };
+
+    throw new UnsupportedError("Not a Reddit link");
+  }
+
+  async getSiteMetadata() {
+    return { metadata: {} };
+  }
+
+  // MARK: Inbox
+
+  private inboxView(thing: InboxThing): NotificationView {
+    const me = person(this.me(), undefined);
+    const { data } = thing;
+    const id = toNumericId(data.id);
+    remember("message", id, data.name);
+
+    const base: Omit<Notification, "kind" | "creator_id"> = {
+      id,
+      recipient_id: me.id,
+      read: !data.new,
+      published_at: new Date(data.created_utc * 1_000).toISOString(),
+    };
+
+    if (thing.kind === "t4") {
+      const message = thing.data;
+      const creator = person(
+        message.author ?? message.subreddit ?? "reddit",
+        message.author_fullname,
+      );
+      // Sent messages have the other person as destination
+      const sentByMe = creator.name === me.name;
+      const recipient = sentByMe ? person(message.dest, undefined) : me;
+      const author = sentByMe ? me : creator;
+
+      return {
+        notification: {
+          ...base,
+          kind: "private_message",
+          creator_id: author.id,
+          private_message_id: id,
+        },
+        data: {
+          type_: "private_message",
+          creator: author,
+          recipient,
+          private_message: {
+            id,
+            creator_id: author.id,
+            recipient_id: recipient.id,
+            content: convertMarkdown(message.body),
+            published_at: base.published_at,
+            ap_id: `https://${REDDIT_INSTANCE}/message/messages/${message.id}`,
+            local: true,
+            deleted: false,
+          },
+        },
+      };
+    }
+
+    const view = commentView(thing.data);
+    return {
+      notification: {
+        ...base,
+        kind: thing.data.type === "username_mention" ? "mention" : "reply",
+        creator_id: view.creator.id,
+        comment_id: view.comment.id,
+      },
+      data: { type_: "comment", ...view },
+    };
+  }
+
+  async getNotifications(
+    payload: Parameters<BaseClient["getNotifications"]>[0],
+  ) {
+    this.me();
+    const where = payload.unread_only
+      ? "unread"
+      : payload.type_ === "mention"
+        ? "mentions"
+        : payload.type_ === "private_message"
+          ? "messages"
+          : "inbox";
+
+    const listing = await this.http.get<
+      Listing<InboxThing & { data: { replies?: unknown } }>
+    >(`/message/${where}`, {
+      limit: limitOf(payload.limit),
+      after: after(payload.page_cursor),
+      mark: false,
+    });
+
+    // Message threads nest their replies
+    const things = listing.data.children.flatMap((thing) => {
+      const replies = thing.data.replies as
+        Listing<InboxThing> | "" | undefined;
+      return thing.kind === "t4" && replies
+        ? [thing, ...replies.data.children]
+        : [thing];
+    });
+
+    const data = things
+      .map((thing) => this.inboxView(thing))
+      .filter(
+        (view) =>
+          !payload.type_ ||
+          payload.type_ === "all" ||
+          view.notification.kind === payload.type_,
+      );
+
+    return { data, next_page: nextPage(listing) };
+  }
+
+  async getUnreadCount() {
+    const { data } = await this.getNotifications({
+      unread_only: true,
+      limit: 100,
+    });
+    const count = (kind: string) =>
+      data.filter((n) => n.notification.kind === kind).length;
+
+    return {
+      replies: count("reply"),
+      mentions: count("mention"),
+      private_messages: count("private_message"),
+    };
+  }
+
+  async markNotificationAsRead(payload: {
+    notification_id: number;
+    read: boolean;
+  }) {
+    const fullname = recall("message", payload.notification_id);
+    if (!fullname) return;
+
+    await this.act(payload.read ? "/api/read_message" : "/api/unread_message", {
+      id: fullname,
+    });
+  }
+
+  async markAllAsRead() {
+    await this.act("/api/read_all_messages", {});
+  }
+
+  async createPrivateMessage(payload: {
+    content: string;
+    recipient_id: number;
+  }) {
+    const to = this.userName(payload.recipient_id);
+    await this.act("/api/compose", {
+      api_type: "json",
+      to,
+      subject: "Message from Rover",
+      text: payload.content,
+    });
+
+    const me = person(this.me(), undefined);
+    const recipient = person(to, undefined);
+    const published_at = new Date().toISOString();
+    const id = Date.now();
+
+    return {
+      private_message_view: {
+        creator: me,
+        recipient,
+        private_message: {
+          id,
+          creator_id: me.id,
+          recipient_id: payload.recipient_id,
+          content: payload.content,
+          published_at,
+          ap_id: `https://${REDDIT_INSTANCE}/message/messages/`,
+          local: true,
+          deleted: false,
+        },
+      },
+    };
+  }
+
+  createPrivateMessageReport = unsupported;
+
+  // MARK: Moderation and reports
+
+  async createPostReport(payload: { post_id: number; reason: string }) {
+    await this.act("/api/report", {
+      api_type: "json",
+      thing_id: `t3_${this.postId36(payload.post_id)}`,
+      reason: payload.reason,
+    });
+  }
+
+  async createCommentReport(payload: { comment_id: number; reason: string }) {
+    await this.act("/api/report", {
+      api_type: "json",
+      thing_id: `t1_${toId36(payload.comment_id)}`,
+      reason: payload.reason,
+    });
+  }
+
+  async removePost(payload: { post_id: number; removed: boolean }) {
+    await this.act(payload.removed ? "/api/remove" : "/api/approve", {
+      id: `t3_${this.postId36(payload.post_id)}`,
+    });
+    const view = await this.fetchLink(payload.post_id);
+    view.post.removed = payload.removed;
+    return { post_view: view };
+  }
+
+  async removeComment(payload: { comment_id: number; removed: boolean }) {
+    await this.act(payload.removed ? "/api/remove" : "/api/approve", {
+      id: `t1_${toId36(payload.comment_id)}`,
+    });
+    const view = await this.fetchComment(payload.comment_id);
+    view.comment.removed = payload.removed;
+    return { comment_view: view };
+  }
+
+  async lockPost(payload: { post_id: number; locked: boolean }) {
+    await this.act(payload.locked ? "/api/lock" : "/api/unlock", {
+      id: `t3_${this.postId36(payload.post_id)}`,
+    });
+    const view = await this.fetchLink(payload.post_id);
+    view.post.locked = payload.locked;
+    return { post_view: view };
+  }
+
+  async distinguishComment(payload: {
+    comment_id: number;
+    distinguished: boolean;
+  }) {
+    await this.act("/api/distinguish", {
+      api_type: "json",
+      id: `t1_${toId36(payload.comment_id)}`,
+      how: payload.distinguished ? "yes" : "no",
+    });
+    const view = await this.fetchComment(payload.comment_id);
+    view.comment.distinguished = payload.distinguished;
+    return { comment_view: view };
+  }
+
+  banFromCommunity = unsupported;
+  featurePost = unsupported;
+  getModlog = unsupported;
+  listCommentReports = unsupported;
+  listPostReports = unsupported;
+  listReports = unsupported;
+  resolveCommentReport = unsupported;
+  resolvePostReport = unsupported;
+  uploadImage = unsupported;
+  deleteImage = unsupported;
+}
+
+const voteValue = (isUpvote: boolean | undefined) =>
+  isUpvote === undefined ? 0 : isUpvote ? 1 : -1;
+
+/** Reddit's vote endpoint returns nothing, so update the counts locally */
+function applyVote(
+  item: { score: number; upvotes: number; downvotes: number },
+  previous: number,
+  next: number,
+) {
+  item.score += next - previous;
+  item.upvotes += Number(next === 1) - Number(previous === 1);
+  item.downvotes += Number(next === -1) - Number(previous === -1);
+}

@@ -20,4 +20,26 @@ server {
         alias /var/www/config.json;
         add_header Cache-Control no-cache;
     }
+
+    location /_reddit/auth/ {
+        proxy_pass https://www.reddit.com/;
+        proxy_ssl_server_name on;
+        proxy_set_header Host www.reddit.com;
+        proxy_set_header User-Agent "web:rover:v0.1.0 (self-hosted Reddit client)";
+        proxy_set_header Origin "";
+        proxy_set_header Referer "";
+        proxy_set_header Cookie "";
+        proxy_hide_header Set-Cookie;
+    }
+
+    location /_reddit/api/ {
+        proxy_pass https://oauth.reddit.com/;
+        proxy_ssl_server_name on;
+        proxy_set_header Host oauth.reddit.com;
+        proxy_set_header User-Agent "web:rover:v0.1.0 (self-hosted Reddit client)";
+        proxy_set_header Origin "";
+        proxy_set_header Referer "";
+        proxy_set_header Cookie "";
+        proxy_hide_header Set-Cookie;
+    }
 }

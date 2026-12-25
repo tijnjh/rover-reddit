@@ -50,7 +50,7 @@ function getTitle(type: SpecialItemProps["type"]) {
     case "all":
       return "All";
     case "local":
-      return "Local";
+      return "Popular";
     case "mod":
       return "Moderator";
   }

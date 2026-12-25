@@ -28,6 +28,7 @@ import {
 import BackgroundReportSync from "#/features/moderation/BackgroundReportSync";
 import { useMode } from "#/helpers/threadiverse";
 import { getDefaultServer } from "#/services/app";
+import { getClientId } from "#/services/reddit/config";
 import store, { useAppDispatch, useAppSelector } from "#/store";
 
 export default function Auth({ children }: React.PropsWithChildren) {
@@ -159,6 +160,21 @@ function AuthLocation() {
 
     dispatch(syncMessages());
   }, [dispatch, documentState]);
+
+  // Nothing loads from Reddit without a client ID. Wait for the startup
+  // redirect to a feed first, because route changes dismiss modals.
+  const [setupPrompted, setSetupPrompted] = useState(false);
+  const promptForSetup = useEffectEvent((pathname: string) => {
+    if (setupPrompted || getClientId()) return;
+    if (!pathname.startsWith("/posts/")) return;
+
+    setSetupPrompted(true);
+    presentLoginIfNeeded();
+  });
+
+  useEffect(() => {
+    promptForSetup(location.pathname);
+  }, [location.pathname]);
 
   return (
     <>

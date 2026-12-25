@@ -143,7 +143,7 @@ export const initializeBiometricSliceDataIfNeeded =
 function updateCapacitorBiometricConfig(config: BiometricLockConfiguration) {
   BiometricLock.configure({
     ...config,
-    appName: "Voyager",
+    appName: "Rover",
     retryButtonColor: "#0e7afe",
   });
 }

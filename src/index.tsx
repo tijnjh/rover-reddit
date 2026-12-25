@@ -5,9 +5,9 @@ import "./services/nativeFetch";
 import React from "react";
 import { createRoot } from "react-dom/client";
 
-import App from "./core/App";
 import "./features/icons";
 import { getAndroidNavMode, getPlatform } from "./helpers/device";
+import finishRedditLogin from "./services/reddit/finishLogin";
 
 // MARK: User agent config
 
@@ -21,6 +21,11 @@ history.scrollRestoration = "manual";
 // MARK: App initialization
 
 (async () => {
+  // Must happen before the app is imported, which reads stored accounts
+  if (await finishRedditLogin()) return;
+
+  const { default: App } = await import("./core/App");
+
   try {
     await getAndroidNavMode();
   } finally {
