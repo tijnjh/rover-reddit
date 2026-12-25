@@ -22,6 +22,7 @@ import {
 import { receivedComments } from "#/features/comment/commentSlice";
 import MultilineTitle from "#/features/shared/MultilineTitle";
 import { isIosTheme } from "#/helpers/device";
+import { displayHandle } from "#/helpers/displayHandle";
 import { commentPosted } from "#/helpers/toastMessages";
 import useAppToast from "#/helpers/useAppToast";
 import useClient from "#/helpers/useClient";
@@ -225,7 +226,7 @@ function CommentReplyPageWithAccount({
             </IonButton>
           </IonButtons>
           <MultilineTitle
-            subheader={account?.handle}
+            subheader={account && displayHandle(account.handle)}
             onClick={() => {
               presentAccountSwitcher(() => {
                 requestAnimationFrame(() => {

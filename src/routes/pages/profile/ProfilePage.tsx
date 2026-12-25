@@ -23,15 +23,13 @@ import Profile from "#/features/user/Profile";
 import ProfilePageActions from "#/features/user/ProfilePageActions";
 import { AppPage } from "#/helpers/AppPage";
 import { isIosTheme } from "#/helpers/device";
+import { displayHandle } from "#/helpers/displayHandle";
 import FeedContent from "#/routes/pages/shared/FeedContent";
 import { useAppDispatch, useAppSelector } from "#/store";
 
 export default function ProfilePage() {
   const accountsListEmpty = useAppSelector(accountsListEmptySelector);
   const handle = useAppSelector(userHandleSelector);
-  const connectedInstance = useAppSelector(
-    (state) => state.auth.connectedInstance,
-  );
   const loggedIn = useAppSelector(loggedInSelector);
   const dispatch = useAppDispatch();
 
@@ -39,7 +37,7 @@ export default function ProfilePage() {
 
   const myPerson = useAppSelector((state) => state.site.response?.my_user);
 
-  const title = handle ?? connectedInstance;
+  const title = displayHandle(handle);
 
   function renderContent() {
     if (!handle) return <LoggedOut />;

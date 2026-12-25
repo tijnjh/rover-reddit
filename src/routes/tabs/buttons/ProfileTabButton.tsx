@@ -22,20 +22,12 @@ function ProfileTabButton(props: TabButtonProps) {
 
   const accountsListEmpty = useAppSelector(accountsListEmptySelector);
 
-  const connectedInstance = useAppSelector(
-    (state) => state.auth.connectedInstance,
-  );
-
   const userHandle = useAppSelector(userHandleSelector);
   const profileLabelType = useAppSelector(
     (state) => state.settings.appearance.general.profileLabel,
   );
 
-  const profileTabLabel = getProfileTabLabel(
-    profileLabelType,
-    userHandle,
-    connectedInstance,
-  );
+  const profileTabLabel = getProfileTabLabel(profileLabelType, userHandle);
 
   function onBeforeBackAction() {
     const pathname = router.getRouteInfo()?.pathname;

@@ -12,9 +12,6 @@ import sharedStyles from "#/features/shared/shared.module.css";
 import styles from "./LoggedOut.module.css";
 
 export default function LoggedOut() {
-  const connectedInstance = useAppSelector(
-    (state) => state.auth.connectedInstance,
-  );
   const accountsListEmpty = useAppSelector(accountsListEmptySelector);
 
   const { presentLoginIfNeeded, presentAccountSwitcher } =
@@ -25,8 +22,7 @@ export default function LoggedOut() {
       <div>
         <IonText color="medium">
           <p className={styles.message}>
-            You are browsing <strong>{connectedInstance}</strong> as a guest.
-            Log in to vote, comment and post!
+            You are browsing as a guest. Log in to vote, comment and post!
           </p>
         </IonText>
         <IonButton

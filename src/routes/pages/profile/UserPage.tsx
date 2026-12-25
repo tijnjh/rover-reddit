@@ -10,6 +10,7 @@ import AsyncProfile from "#/features/user/AsyncProfile";
 import ProfilePageActions from "#/features/user/ProfilePageActions";
 import UserPageActions from "#/features/user/UserPageActions";
 import { AppPage } from "#/helpers/AppPage";
+import { displayHandle } from "#/helpers/displayHandle";
 import useRequiredParams from "#/helpers/useRequiredParams";
 import { useAppSelector } from "#/store";
 
@@ -36,8 +37,8 @@ function UserPageContent({ handle }: UserPageProps) {
             <IonBackButton />
           </IonButtons>
 
-          <DocumentTitle>{handle}</DocumentTitle>
-          <IonTitle>{handle}</IonTitle>
+          <DocumentTitle>{displayHandle(handle)}</DocumentTitle>
+          <IonTitle>{displayHandle(handle)}</IonTitle>
 
           <IonButtons slot="end">
             {isSelf ? (

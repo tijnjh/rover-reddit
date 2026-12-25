@@ -28,6 +28,7 @@ import useUploadImage from "#/features/shared/markdown/editing/useUploadImage";
 import { buildPostLink } from "#/helpers/appLinkBuilder";
 import { useOnPaste } from "#/helpers/clipboard";
 import { isAndroid } from "#/helpers/device";
+import { displayHandle } from "#/helpers/displayHandle";
 import { getRemoteHandle } from "#/helpers/lemmy";
 import { useBuildGeneralBrowseLink } from "#/helpers/routes";
 import {
@@ -551,7 +552,7 @@ export default function PostEditorRoot({
           </IonList>
 
           <div className={styles.postingIn}>
-            Posting in {getRemoteHandle(community)}
+            Posting in {displayHandle(getRemoteHandle(community))}
           </div>
         </div>
       </IonContent>

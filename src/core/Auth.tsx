@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useEffect,
   useEffectEvent,
+  useRef,
   useState,
 } from "react";
 import { useLocation } from "react-router";
@@ -163,12 +164,12 @@ function AuthLocation() {
 
   // Nothing loads from Reddit without a client ID. Wait for the startup
   // redirect to a feed first, because route changes dismiss modals.
-  const [setupPrompted, setSetupPrompted] = useState(false);
+  const setupPrompted = useRef(false);
   const promptForSetup = useEffectEvent((pathname: string) => {
-    if (setupPrompted || getClientId()) return;
+    if (setupPrompted.current || getClientId()) return;
     if (!pathname.startsWith("/posts/")) return;
 
-    setSetupPrompted(true);
+    setupPrompted.current = true;
     presentLoginIfNeeded();
   });
 

@@ -10,13 +10,9 @@ import AppHeader from "#/features/shared/AppHeader";
 import Sidebar from "#/features/sidebar/Sidebar";
 import { AppPage } from "#/helpers/AppPage";
 import { useBuildGeneralBrowseLink } from "#/helpers/routes";
-import { useAppSelector } from "#/store";
 
 export default function InstanceSidebarPage() {
   const buildGeneralBrowseLink = useBuildGeneralBrowseLink();
-  const connectedInstance = useAppSelector(
-    (state) => state.auth.connectedInstance,
-  );
 
   return (
     <AppPage>
@@ -25,7 +21,7 @@ export default function InstanceSidebarPage() {
           <IonButtons slot="start">
             <IonBackButton defaultHref={buildGeneralBrowseLink("/")} />
           </IonButtons>
-          <IonTitle>{connectedInstance}</IonTitle>
+          <IonTitle>Reddit</IonTitle>
         </IonToolbar>
       </AppHeader>
       <IonContent>

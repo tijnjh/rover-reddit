@@ -6,10 +6,10 @@ import {
   IonLabel,
   IonRadio,
   IonReorder,
-  IonText,
 } from "@ionic/react";
 
 import { RemoveItemButton } from "#/features/shared/ListEditor";
+import { displayHandle } from "#/helpers/displayHandle";
 import { useAppDispatch } from "#/store";
 
 import { Credential, logoutAccount } from "./authSlice";
@@ -29,11 +29,7 @@ export default function Account({ editing, account, allowEdit }: AccountProps) {
 
   const isGuest = !account.jwt;
 
-  const label = (
-    <>
-      {account.handle} {isGuest && <IonText color="medium">(guest)</IonText>}
-    </>
-  );
+  const label = <>{displayHandle(account.handle)}</>;
 
   return (
     <IonItemSliding>

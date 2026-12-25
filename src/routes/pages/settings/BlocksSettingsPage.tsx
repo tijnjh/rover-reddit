@@ -22,6 +22,7 @@ import {
 } from "#/features/shared/ListEditor";
 import MultilineTitle from "#/features/shared/MultilineTitle";
 import { AppPage } from "#/helpers/AppPage";
+import { displayHandle } from "#/helpers/displayHandle";
 import { useAppSelector } from "#/store";
 
 export default function BlocksSettingsPage() {
@@ -64,7 +65,7 @@ export default function BlocksSettingsPage() {
             <IonBackButton defaultHref="/settings" text="Settings" />
           </IonButtons>
 
-          <MultilineTitle subheader={userHandle}>
+          <MultilineTitle subheader={displayHandle(userHandle)}>
             Filters & Blocks
           </MultilineTitle>
 

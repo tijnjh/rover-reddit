@@ -1,8 +1,15 @@
 import SettingSelector from "#/features/settings/shared/SettingSelector";
+import { displayHandle } from "#/helpers/displayHandle";
 import { OProfileLabelType, ProfileLabelType } from "#/services/db/types";
 import { useAppSelector } from "#/store";
 
 import { setProfileLabel } from "../../settingsSlice";
+
+// Reddit has one instance, so only showing or hiding the username makes sense
+const OPTIONS = {
+  Username: OProfileLabelType.Username,
+  Hide: OProfileLabelType.Hide,
+} as const;
 
 export default function ProfileTabLabel() {
   const profileLabel = useAppSelector(
@@ -12,9 +19,13 @@ export default function ProfileTabLabel() {
   return (
     <SettingSelector
       title="Profile Tab Label"
-      selected={profileLabel}
+      selected={
+        profileLabel === OProfileLabelType.Hide
+          ? OProfileLabelType.Hide
+          : OProfileLabelType.Username
+      }
       setSelected={setProfileLabel}
-      options={OProfileLabelType}
+      options={OPTIONS}
     />
   );
 }
@@ -22,20 +33,8 @@ export default function ProfileTabLabel() {
 export function getProfileTabLabel(
   profileLabelType: ProfileLabelType,
   handle: string | undefined,
-  connectedInstance: string,
 ) {
-  switch (profileLabelType) {
-    case OProfileLabelType.Hide:
-      return "Profile";
-    case OProfileLabelType.Handle:
-      if (!handle) return connectedInstance;
+  if (profileLabelType === OProfileLabelType.Hide) return "Profile";
 
-      return handle;
-    case OProfileLabelType.Username:
-      if (!handle) return connectedInstance;
-
-      return handle.slice(0, handle.lastIndexOf("@"));
-    default:
-      return connectedInstance;
-  }
+  return displayHandle(handle);
 }

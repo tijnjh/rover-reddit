@@ -23,7 +23,7 @@ interface BrowseTagProps {
 export default function BrowseTag({ tag, remove }: BrowseTagProps) {
   const buildGeneralBrowseLink = useBuildGeneralBrowseLink();
 
-  const [username, instance] = tag.handle.split("@");
+  const [username] = tag.handle.split("@");
 
   return (
     <IonItemSliding>
@@ -40,7 +40,7 @@ export default function BrowseTag({ tag, remove }: BrowseTagProps) {
       >
         <IonLabel>
           {username}
-          <wbr />@{instance} <UserScore tag={tag} /> <UserTag tag={tag} />{" "}
+          <UserScore tag={tag} /> <UserTag tag={tag} />{" "}
         </IonLabel>
         <SourceUrlButton
           className={styles.sourceUrlButton}

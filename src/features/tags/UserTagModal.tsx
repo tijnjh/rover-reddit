@@ -14,6 +14,7 @@ import PersonLink from "#/features/labels/links/PersonLink";
 import AppHeader from "#/features/shared/AppHeader";
 import MultilineTitle from "#/features/shared/MultilineTitle";
 import { cx } from "#/helpers/css";
+import { displayHandle } from "#/helpers/displayHandle";
 import { blurOnEnter } from "#/helpers/dom";
 import { getRemoteHandle } from "#/helpers/lemmy";
 import useKeyboardOpen from "#/helpers/useKeyboardOpen";
@@ -75,7 +76,7 @@ function UserTagModalContents({
             />
           </IonButtons>
 
-          <MultilineTitle subheader={getRemoteHandle(person)}>
+          <MultilineTitle subheader={displayHandle(getRemoteHandle(person))}>
             User Tag
           </MultilineTitle>
 
