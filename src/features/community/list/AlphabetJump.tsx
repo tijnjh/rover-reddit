@@ -1,7 +1,12 @@
 import { ImpactStyle } from "@capacitor/haptics";
 import { IonIcon } from "@ionic/react";
 import { compact } from "es-toolkit";
-import { ellipseOutline, menuOutline, star } from "ionicons/icons";
+import {
+  ellipseOutline,
+  menuOutline,
+  shieldOutline,
+  star,
+} from "ionicons/icons";
 import { MouseEvent, RefObject, TouchEvent, useMemo, useRef } from "react";
 import { VListHandle } from "virtua";
 
@@ -17,7 +22,8 @@ const alphabetUpperCase = Array.from({ length: 26 }, (_, i) =>
 const SpecialSection = {
   Home: 0,
   Favorited: 1,
-  Moderated: 2,
+  Multireddits: 2,
+  Moderated: 3,
 } as const;
 
 type SpecialSectionType = (typeof SpecialSection)[keyof typeof SpecialSection];
@@ -30,6 +36,7 @@ const SECTIONS = [
   <IonIcon icon={menuOutline} key={0} />,
   <IonIcon icon={star} key={1} />,
   <IonIcon icon={ellipseOutline} key={2} />,
+  <IonIcon icon={shieldOutline} key={3} />,
   ...alphabetUpperCase,
   "#",
 ];
@@ -56,6 +63,7 @@ const SIMPLIFIED_SECTIONS = SECTIONS.reduce<typeof SECTIONS>(
 const LOOKUP: Record<string, SpecialSectionType> = {
   Moderator: SpecialSection.Moderated,
   Favorites: SpecialSection.Favorited,
+  Multireddits: SpecialSection.Multireddits,
 } as const;
 
 function mapSeparatorsToJumpSections(
@@ -86,6 +94,7 @@ export default function AlphabetJump({
           [
             SpecialSection.Home,
             SpecialSection.Favorited,
+            SpecialSection.Multireddits,
             SpecialSection.Moderated,
             ...alphabetUpperCase,
             "#",

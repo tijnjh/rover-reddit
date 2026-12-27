@@ -1,0 +1,20 @@
+.content {
+  min-width: 0;
+
+  aside {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+/* A shaded, barred row, as Apollo showed the contents of a multireddit */
+.member {
+  --background: var(--ion-color-light);
+}
+
+.memberName {
+  padding-left: 12px;
+  border-left: 3px solid var(--ion-color-medium);
+  color: var(--ion-color-medium);
+}

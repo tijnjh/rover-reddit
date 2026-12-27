@@ -26,6 +26,8 @@ import {
   community,
   communityView,
   convertMarkdown,
+  Multireddit,
+  multireddit,
   person,
   personView,
   postView,
@@ -38,6 +40,7 @@ import {
   RedditComment,
   RedditLink,
   RedditMessage,
+  RedditMulti,
   RedditSubreddit,
   RedditUser,
   Thing,
@@ -47,6 +50,13 @@ type LinkThing = Thing<"t3", RedditLink>;
 type SubThing = Thing<"t5", RedditSubreddit>;
 type ContentThing = LinkThing | Thing<"t1", RedditComment>;
 type InboxThing = Thing<"t1", RedditComment> | Thing<"t4", RedditMessage>;
+
+/** Lemmy has no multireddits, so they ride along on the logged in user */
+export type RedditMyUser = NonNullable<GetSiteResponse["my_user"]> & {
+  multireddits: Multireddit[];
+};
+
+export type MultiredditId = Pick<Multireddit, "owner" | "name">;
 
 const unsupported = async (): Promise<never> => {
   throw new UnsupportedError("Reddit doesn't offer this to third party apps");
@@ -253,14 +263,16 @@ export default class RedditClient extends BaseClient {
 
     if (!this.username) return site;
 
-    const [user, subscriptions, moderated] = await Promise.all([
+    const [user, subscriptions, moderated, multireddits] = await Promise.all([
       this.http.get<RedditUser>("/api/v1/me"),
       this.allSubreddits("subscriber"),
       this.allSubreddits("moderator"),
+      this.multireddits(),
     ]);
     const me = person(user.name, `t2_${user.id}`, user);
 
-    site.my_user = {
+    const myUser: RedditMyUser = {
+      multireddits,
       local_user_view: {
         person: me,
         local_user: { admin: false, show_nsfw: true },
@@ -277,8 +289,26 @@ export default class RedditClient extends BaseClient {
       instance_blocks: [],
       person_blocks: [],
     };
+    site.my_user = myUser;
 
     return site;
+  }
+
+  private async multireddits() {
+    try {
+      const multis =
+        await this.http.get<Thing<"LabeledMulti", RedditMulti>[]>(
+          "/api/multi/mine",
+        );
+
+      return multis
+        .map((multi) => multireddit(multi.data))
+        .sort((a, b) => a.title.localeCompare(b.title));
+    } catch (error) {
+      // Not worth failing the whole login over
+      console.warn("Couldn't load multireddits", error);
+      return [];
+    }
   }
 
   private async allSubreddits(where: "subscriber" | "moderator") {
@@ -315,14 +345,22 @@ export default class RedditClient extends BaseClient {
     }
   }
 
-  async getPosts(payload: GetPosts) {
-    const [sort, t] = postSort(payload.sort as string | undefined);
+  private postsPrefix(payload: GetPosts) {
     const name =
       payload.community_name?.split("@")[0] ??
       (payload.community_id
         ? this.subredditName(payload.community_id)
         : undefined);
-    const prefix = name ? `/r/${name}` : this.feedPrefix(payload.type_);
+
+    return name ? `/r/${name}` : this.feedPrefix(payload.type_);
+  }
+
+  async getPosts(payload: GetPosts & { multireddit?: MultiredditId }) {
+    const [sort, t] = postSort(payload.sort as string | undefined);
+    const { multireddit } = payload;
+    const prefix = multireddit
+      ? `/user/${multireddit.owner}/m/${multireddit.name}`
+      : this.postsPrefix(payload);
 
     const listing = await this.http.get<Listing<LinkThing>>(
       `${prefix}/${sort}`,

@@ -19,6 +19,10 @@ export type AnyFeed =
     }
   | {
       internal: InternalFeedType;
+    }
+  | {
+      /** owner/name */
+      multireddit: string;
     };
 
 export function serializeFeedName(feed: AnyFeed): string {
@@ -29,6 +33,8 @@ export function serializeFeedName(feed: AnyFeed): string {
       return getFeedUrlName(feed.listingType);
     case "internal" in feed:
       return `@@voyager_${feed.internal}`;
+    case "multireddit" in feed:
+      return `@@rover_multireddit_${feed.multireddit}`;
     default:
       return feed;
   }

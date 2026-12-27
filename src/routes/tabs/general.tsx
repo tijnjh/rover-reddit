@@ -15,6 +15,7 @@ import CommunitySidebarPage from "#/routes/pages/shared/CommunitySidebarPage";
 import InstanceSidebarPage from "#/routes/pages/shared/InstanceSidebarPage";
 import ModlogPage from "#/routes/pages/shared/ModlogPage";
 import ModqueuePage from "#/routes/pages/shared/ModqueuePage";
+import MultiredditPage from "#/routes/pages/shared/MultiredditPage";
 import SpecialFeedPage from "#/routes/pages/shared/SpecialFeedPage";
 
 import anyPaneGeneral from "./anyPaneGeneral";
@@ -44,6 +45,7 @@ export default [
   route("/:tab/:actor/all", <SpecialFeedPage type="all" />),
   route("/:tab/:actor/local", <SpecialFeedPage type="local" />),
   route("/:tab/:actor/mod", <SpecialFeedPage type="moderator_view" />),
+  route("/:tab/:actor/m/:owner/:multi", <MultiredditPage />),
   route("/:tab/:actor/mod/comments", <CommentsPage type="moderator_view" />),
   route("/:tab/:actor/mod/log", <ModlogPage />),
   route("/:tab/:actor/mod/modqueue", <ModqueuePage />),

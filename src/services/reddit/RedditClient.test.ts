@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildCommentsTreeWithMissing } from "#/helpers/lemmy";
 
 import { buildAccountJwt, usernameFromJwt } from "./auth";
-import RedditClient from "./RedditClient";
+import RedditClient, { RedditMyUser } from "./RedditClient";
 
 const fetchMock = vi.hoisted(() => vi.fn());
 vi.mock("../platformFetch", () => ({ default: fetchMock }));
@@ -83,6 +83,20 @@ function respond(url: string): unknown {
         { kind: "more", data: { count: 1, children: ["c9"] } },
       ]),
     ];
+  if (url.includes("/api/v1/me")) return { id: "a1", name: "alice" };
+  if (url.includes("/subreddits/mine")) return listing([]);
+  if (url.includes("/api/multi/mine"))
+    return [
+      {
+        kind: "LabeledMulti",
+        data: {
+          name: "tech",
+          display_name: "Tech",
+          path: "/user/alice/m/tech/",
+          subreddits: [{ name: "programming" }, { name: "apple" }],
+        },
+      },
+    ];
   if (url.includes("/api/morechildren"))
     return { json: { data: { things: [reply("c9", "t3_abc123")] } } };
 
@@ -149,6 +163,27 @@ describe("RedditClient", () => {
     await expect(
       new RedditClient(undefined).savePost({ post_id: 1, save: true }),
     ).rejects.toThrow("Log in");
+  });
+
+  it("lists multireddits and reads their feeds", async () => {
+    const reddit = client();
+    const site = await reddit.getSite();
+
+    expect((site.my_user as RedditMyUser).multireddits).toEqual([
+      {
+        owner: "alice",
+        name: "tech",
+        title: "Tech",
+        subreddits: ["apple", "programming"],
+      },
+    ]);
+
+    await reddit.getPosts({
+      sort: "New",
+      mode: "lemmyv0",
+      multireddit: { owner: "alice", name: "tech" },
+    });
+    expect(requests.at(-1)!.url).toContain("/user/alice/m/tech/new?");
   });
 
   it("round trips the account pointer", () => {

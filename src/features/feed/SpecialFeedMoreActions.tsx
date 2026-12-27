@@ -16,13 +16,11 @@ import store from "#/store";
 
 import useHidePosts from "./useHidePosts";
 
-interface SpecialFeedMoreActionsProps {
-  type: ListingType;
-}
+type SpecialFeedMoreActionsProps = { type: ListingType } | { shareUrl: string };
 
-export default function SpecialFeedMoreActions({
-  type,
-}: SpecialFeedMoreActionsProps) {
+export default function SpecialFeedMoreActions(
+  props: SpecialFeedMoreActionsProps,
+) {
   const [presentActionSheet] = useIonActionSheet();
   const hidePosts = useHidePosts();
   const buildTogglePostAppearanceButton = useBuildTogglePostAppearanceButton();
@@ -44,9 +42,14 @@ export default function SpecialFeedMoreActions({
           text: "Share",
           icon: getShareIcon(),
           handler: () => {
+            if ("shareUrl" in props) {
+              share(props.shareUrl);
+              return;
+            }
+
             const url = buildBaseClientUrl(urlSelector(store.getState()));
 
-            share(`${url}?dataType=Post&listingType=${type}`);
+            share(`${url}?dataType=Post&listingType=${props.type}`);
           },
         },
         {

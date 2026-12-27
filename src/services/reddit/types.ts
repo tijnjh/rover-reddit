@@ -55,6 +55,14 @@ export interface RedditLink {
   media?: { reddit_video?: { fallback_url: string; hls_url?: string } } | null;
 }
 
+export interface RedditMulti {
+  name: string;
+  display_name: string;
+  /** e.g. /user/spez/m/news/ */
+  path: string;
+  subreddits: { name: string }[];
+}
+
 export interface RedditComment {
   id: string;
   name: string;

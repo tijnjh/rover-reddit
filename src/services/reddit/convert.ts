@@ -13,6 +13,7 @@ import { remember, toNumericId } from "./ids";
 import {
   RedditComment,
   RedditLink,
+  RedditMulti,
   RedditSubreddit,
   RedditUser,
 } from "./types";
@@ -112,6 +113,24 @@ export function communityView(
     subscribed: subscribed ? "Subscribed" : "NotSubscribed",
     blocked: false,
     notifications: "replies_and_mentions",
+  };
+}
+
+export interface Multireddit {
+  owner: string;
+  name: string;
+  title: string;
+  subreddits: string[];
+}
+
+export function multireddit(multi: RedditMulti): Multireddit {
+  return {
+    owner: multi.path.split("/")[2]!,
+    name: multi.name,
+    title: multi.display_name,
+    subreddits: multi.subreddits
+      .map((sub) => sub.name)
+      .sort((a, b) => a.localeCompare(b)),
   };
 }
 

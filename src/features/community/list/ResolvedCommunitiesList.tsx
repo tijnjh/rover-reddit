@@ -19,10 +19,12 @@ import {
 } from "virtua";
 
 import { jwtSelector } from "#/features/auth/authSelectors";
+import { multiredditsSelector } from "#/features/community/multireddit/multiredditSelectors";
 import { cx } from "#/helpers/css";
 import { getHandle } from "#/helpers/lemmy";
 import { findStartIndex } from "#/helpers/virtua";
 import { isSafariFeedHackEnabled } from "#/routes/pages/shared/FeedContent";
+import type { Multireddit } from "#/services/reddit/convert";
 import { useAppSelector } from "#/store";
 
 import AlphabetJump from "./AlphabetJump";
@@ -56,8 +58,26 @@ interface FavoriteItem {
   value: string | Community;
 }
 
+interface MultiredditItem {
+  type: "multireddit";
+  value: Multireddit;
+  expanded: boolean;
+  onToggle: () => void;
+}
+
+interface MultiredditMemberItem {
+  type: "multireddit-member";
+  value: string;
+}
+
 export type ItemType =
-  SeparatorItem | SpecialItem | CommunityItem | FavoriteItem | CustomItem;
+  | SeparatorItem
+  | SpecialItem
+  | CommunityItem
+  | FavoriteItem
+  | MultiredditItem
+  | MultiredditMemberItem
+  | CustomItem;
 
 interface CommunitiesListParams {
   actor: string;
@@ -80,6 +100,9 @@ function ResolvedCommunitiesList({
   );
 
   const showModeratorFeed = useShowModeratorFeed();
+
+  const multireddits = useAppSelector(multiredditsSelector);
+  const [expanded, setExpanded] = useState<string[]>([]);
 
   const favorites = useAppSelector((state) => state.community.favorites);
 
@@ -126,6 +149,36 @@ function ResolvedCommunitiesList({
         ]
       : [];
 
+    const multiredditItems: ItemType[] = multireddits?.length
+      ? [
+          { type: "separator", value: "Multireddits" },
+          ...multireddits.flatMap((multireddit): ItemType[] => {
+            const id = `${multireddit.owner}/${multireddit.name}`;
+            const isExpanded = expanded.includes(id);
+
+            return [
+              {
+                type: "multireddit",
+                value: multireddit,
+                expanded: isExpanded,
+                onToggle: () =>
+                  setExpanded((current) =>
+                    current.includes(id)
+                      ? current.filter((other) => other !== id)
+                      : [...current, id],
+                  ),
+              },
+              ...(isExpanded
+                ? multireddit.subreddits.map(
+                    (name) =>
+                      ({ type: "multireddit-member", value: name }) as const,
+                  )
+                : []),
+            ];
+          }),
+        ]
+      : [];
+
     const modItems = moderates?.length
       ? [
           { type: "separator", value: "Moderator" } as const,
@@ -148,6 +201,8 @@ function ResolvedCommunitiesList({
       { type: "local" },
       showModeratorFeed && { type: "mod" },
       ...favoriteItems,
+      // Counted with the above: rows can be added here while it's on screen
+      ...multiredditItems,
     ]);
 
     const throughFavoritesCount = upThroughFavorites.length;
@@ -168,10 +223,12 @@ function ResolvedCommunitiesList({
     };
   }, [
     communitiesGroupedByLetter,
+    expanded,
     favorites.length,
     favoritesAsCommunitiesIfFound,
     jwt,
     moderates,
+    multireddits,
     showModeratorFeed,
   ]);
 
