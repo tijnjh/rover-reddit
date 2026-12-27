@@ -1,7 +1,7 @@
 /**
- * Voyager identifies everything by number. Reddit ids are base36, so they
- * convert losslessly; this remembers what is needed to get back from a number
- * to whatever Reddit's endpoints want.
+ * Voyager identifies everything by number. Reddit ids are base36 and can be too
+ * long to convert to a number and back, so this remembers what is needed to get
+ * from a number to whatever Reddit's endpoints want.
  */
 const STORAGE_KEY = "rover-reddit-ids";
 const LIMIT = 5_000;
@@ -36,15 +36,19 @@ export function toNumericId(id36: string): number {
   return parseInt(id36.replace(/^t\d_/, ""), 36);
 }
 
+/** Only exact for short ids. Prefer the remembered id. */
 export const toId36 = (id: number) => id.toString(36);
 
 export function remember(kind: Kind, id: number, value: string) {
   const key = `${kind}:${id}`;
   const map = getStore();
-  if (map.get(key) === value) return;
+  const known = map.get(key) === value;
 
+  // move to the end, so that what was seen last is dropped last
   map.delete(key);
   map.set(key, value);
+  if (known) return;
+
   scheduleSave();
 }
 

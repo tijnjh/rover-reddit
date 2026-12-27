@@ -263,7 +263,7 @@ export function comment(
   childCount: number,
 ): Comment {
   const id = toNumericId(data.id);
-  remember("comment", id, `${data.link_id.slice(3)}:${path}`);
+  remember("comment", id, `${data.link_id.slice(3)}:${path}:${data.id}`);
   rememberEmbeddedMedia(data.media_metadata);
 
   return {

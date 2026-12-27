@@ -186,6 +186,10 @@ export default class RedditClient extends BaseClient {
     return recall("post", id) ?? toId36(id);
   }
 
+  private commentId36(id: number) {
+    return recall("comment", id)?.split(":")[2] ?? toId36(id);
+  }
+
   private userName(id: number) {
     const name = recall("person", id);
     if (!name) throw new UnsupportedError("Unknown user");
@@ -207,10 +211,13 @@ export default class RedditClient extends BaseClient {
     return postView(link.data);
   }
 
-  private async fetchComment(id: number): Promise<CommentView> {
+  private async fetchComment(
+    id: number,
+    id36 = this.commentId36(id),
+  ): Promise<CommentView> {
     const listing = await this.http.get<Listing<Thing<"t1", RedditComment>>>(
       "/api/info",
-      { id: `t1_${toId36(id)}` },
+      { id: `t1_${id36}` },
     );
     const found = listing.data.children[0];
     if (!found) throw new UnsupportedError("Comment not found");
@@ -507,14 +514,14 @@ export default class RedditClient extends BaseClient {
 
     // A comment opened from a link: look up which thread it's in
     if (!postId && commentId)
-      postId = (await this.fetchComment(commentId)).post.id.toString(36);
+      postId = this.postId36((await this.fetchComment(commentId)).post.id);
 
     if (!postId) return { data };
 
     const [links, comments] = await this.http.get<
       [Listing<LinkThing>, Listing<CommentThing>]
     >(`/comments/${postId}`, {
-      comment: commentId ? toId36(commentId) : undefined,
+      comment: commentId ? this.commentId36(commentId) : undefined,
       sort,
       // Lemmy counts depth from the post, Reddit from the requested comment
       depth: Math.min(payload.max_depth ?? 8, 10),
@@ -547,7 +554,7 @@ export default class RedditClient extends BaseClient {
     }>("/api/comment", {
       api_type: "json",
       thing_id: payload.parent_id
-        ? `t1_${toId36(payload.parent_id)}`
+        ? `t1_${this.commentId36(payload.parent_id)}`
         : `t3_${postId}`,
       text: payload.content,
     });
@@ -568,7 +575,7 @@ export default class RedditClient extends BaseClient {
   async editComment(payload: { comment_id: number; content?: string }) {
     await this.act("/api/editusertext", {
       api_type: "json",
-      thing_id: `t1_${toId36(payload.comment_id)}`,
+      thing_id: `t1_${this.commentId36(payload.comment_id)}`,
       text: payload.content ?? "",
     });
     const view = await this.fetchComment(payload.comment_id);
@@ -578,7 +585,10 @@ export default class RedditClient extends BaseClient {
 
   /** Unlike `likeComment`, this doesn't depend on looking up the comment */
   async voteOnComment(id: number, vote: 1 | -1 | 0) {
-    await this.act("/api/vote", { id: `t1_${toId36(id)}`, dir: vote });
+    await this.act("/api/vote", {
+      id: `t1_${this.commentId36(id)}`,
+      dir: vote,
+    });
   }
 
   async likeComment(payload: { comment_id: number; is_upvote?: boolean }) {
@@ -593,7 +603,7 @@ export default class RedditClient extends BaseClient {
 
   async saveComment(payload: { comment_id: number; save: boolean }) {
     await this.act(payload.save ? "/api/save" : "/api/unsave", {
-      id: `t1_${toId36(payload.comment_id)}`,
+      id: `t1_${this.commentId36(payload.comment_id)}`,
     });
     const view = await this.fetchComment(payload.comment_id);
     return { comment_view: { ...view, saved: payload.save } };
@@ -604,7 +614,9 @@ export default class RedditClient extends BaseClient {
       throw new UnsupportedError("Reddit can't restore deleted comments");
 
     const view = await this.fetchComment(payload.comment_id);
-    await this.act("/api/del", { id: `t1_${toId36(payload.comment_id)}` });
+    await this.act("/api/del", {
+      id: `t1_${this.commentId36(payload.comment_id)}`,
+    });
     view.comment.deleted = true;
     return { comment_view: view };
   }
@@ -821,7 +833,9 @@ export default class RedditClient extends BaseClient {
       url.pathname.split("/");
 
     if (type === "r" && section === "comments" && commentId)
-      return { comment: await this.fetchComment(toNumericId(commentId)) };
+      return {
+        comment: await this.fetchComment(toNumericId(commentId), commentId),
+      };
     if (type === "r" && section === "comments" && postId)
       return { post: await this.fetchLink(toNumericId(postId)) };
     if (type === "r" && name)
@@ -1023,7 +1037,7 @@ export default class RedditClient extends BaseClient {
   async createCommentReport(payload: { comment_id: number; reason: string }) {
     await this.act("/api/report", {
       api_type: "json",
-      thing_id: `t1_${toId36(payload.comment_id)}`,
+      thing_id: `t1_${this.commentId36(payload.comment_id)}`,
       reason: payload.reason,
     });
   }
@@ -1039,7 +1053,7 @@ export default class RedditClient extends BaseClient {
 
   async removeComment(payload: { comment_id: number; removed: boolean }) {
     await this.act(payload.removed ? "/api/remove" : "/api/approve", {
-      id: `t1_${toId36(payload.comment_id)}`,
+      id: `t1_${this.commentId36(payload.comment_id)}`,
     });
     const view = await this.fetchComment(payload.comment_id);
     view.comment.removed = payload.removed;
@@ -1061,7 +1075,7 @@ export default class RedditClient extends BaseClient {
   }) {
     await this.act("/api/distinguish", {
       api_type: "json",
-      id: `t1_${toId36(payload.comment_id)}`,
+      id: `t1_${this.commentId36(payload.comment_id)}`,
       how: payload.distinguished ? "yes" : "no",
     });
     const view = await this.fetchComment(payload.comment_id);

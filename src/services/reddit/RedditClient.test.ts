@@ -171,6 +171,28 @@ describe("RedditClient", () => {
     expect(requests.at(-1)!.body).toBe("id=t1_c1&dir=1");
   });
 
+  it("votes with the exact id of comments with a long id", async () => {
+    const id = "nw1abcd12345";
+    fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
+      requests.push({ url, body: init.body as string | undefined });
+      return Response.json(
+        url.includes("/comments/abc123")
+          ? [
+              listing([{ kind: "t3", data: link }]),
+              listing([reply(id, "t3_abc123")]),
+            ]
+          : respond(url),
+      );
+    });
+
+    const { data } = await client().getComments({
+      post_id: parseInt("abc123", 36),
+    });
+    await client().voteOnComment(data[0]!.comment.id, 1);
+
+    expect(requests.at(-1)!.body).toBe(`id=t1_${id}&dir=1`);
+  });
+
   it("reports why Reddit refused a comment vote", async () => {
     fetchMock.mockImplementation(async (url: string) => {
       if (url.includes("/api/vote"))
