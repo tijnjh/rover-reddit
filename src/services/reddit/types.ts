@@ -23,6 +23,7 @@ export interface RedditLink {
   author_fullname?: string;
   subreddit: string;
   subreddit_id: string;
+  sr_detail?: Partial<RedditSubreddit> | null;
   permalink: string;
   url: string;
   selftext: string;

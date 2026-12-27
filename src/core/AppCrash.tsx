@@ -1,7 +1,6 @@
 import { IonButton } from "@ionic/react";
 import { FallbackProps } from "react-error-boundary";
 
-import { getPlatform } from "#/helpers/device";
 import { unloadServiceWorkerAndRefresh } from "#/helpers/serviceWorker";
 
 import styles from "./AppCrash.module.css";
@@ -37,9 +36,6 @@ export default function AppCrash({ error }: FallbackProps) {
 
       <div>
         You can also try reloading the app to see if that solves the issue.
-        {getPlatform() === "capacitor"
-          ? " Check the app store for an update, too."
-          : ""}
       </div>
       <IonButton onClick={unloadServiceWorkerAndRefresh}>Reload app</IonButton>
 

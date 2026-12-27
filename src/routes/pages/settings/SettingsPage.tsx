@@ -37,6 +37,7 @@ import { sv } from "#/helpers/css";
 import {
   getPlatform,
   isAppleDeviceInstalledToHomescreen,
+  isInstalled,
 } from "#/helpers/device";
 import { useAppDispatch, useAppSelector } from "#/store";
 
@@ -101,12 +102,14 @@ export default function SettingsPage() {
 
         {getPlatform() === "web" && (
           <IonList inset>
-            <IonItem routerLink="/settings/install" button detail>
-              <IconBg color="#0e7afe" slot="start">
-                <IonIcon icon={apps} />
-              </IconBg>
-              <IonLabel className="ion-text-nowrap">Install app</IonLabel>
-            </IonItem>
+            {!isInstalled() && (
+              <IonItem routerLink="/settings/install" button detail>
+                <IconBg color="#0e7afe" slot="start">
+                  <IonIcon icon={apps} />
+                </IconBg>
+                <IonLabel className="ion-text-nowrap">Install Rover</IonLabel>
+              </IonItem>
+            )}
 
             <IonItem routerLink="/settings/update" button detail>
               <IconBg

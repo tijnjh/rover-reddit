@@ -1,5 +1,7 @@
+import { spawnSync } from "node:child_process";
+
 import legacy from "@vitejs/plugin-legacy";
-import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import react from "@vitejs/plugin-react";
 import { ManifestOptions, VitePWA } from "vite-plugin-pwa";
 import svgr from "vite-plugin-svgr";
 import { defineConfig } from "vitest/config";
@@ -40,8 +42,26 @@ const redditProxy = Object.fromEntries(
   ]),
 );
 
+function buildCommit() {
+  const sha = [
+    process.env.APP_COMMIT_SHA,
+    process.env.CF_PAGES_COMMIT_SHA,
+    process.env.GITHUB_SHA,
+    process.env.APP_GIT_REF,
+  ].find((value) => value && /^[a-f0-9]{7,40}$/i.test(value));
+  return (
+    sha ??
+    spawnSync("git", ["rev-parse", "--verify", "HEAD"], {
+      encoding: "utf8",
+    }).stdout?.trim()
+  );
+}
+
 // https://vitejs.dev/config/
 export default defineConfig({
+  define: {
+    "import.meta.env.APP_COMMIT_SHA": JSON.stringify(buildCommit() || ""),
+  },
   plugins: [
     react({ compiler: true }),
     svgr(),

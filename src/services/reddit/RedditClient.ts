@@ -368,7 +368,7 @@ export default class RedditClient extends BaseClient {
         t,
         limit: limitOf(payload.limit),
         after: after(payload.page_cursor),
-        sr_detail: false,
+        sr_detail: true,
       },
     );
 

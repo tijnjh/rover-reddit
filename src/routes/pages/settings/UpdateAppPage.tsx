@@ -21,7 +21,6 @@ import { AppPage } from "#/helpers/AppPage";
 import { ua } from "#/helpers/device";
 import { unloadServiceWorkerAndRefresh } from "#/helpers/serviceWorker";
 
-import AppVersionInfo from "./about/AppVersionInfo";
 import { UpdateContext } from "./update/UpdateContext";
 
 import sharedStyles from "#/features/shared/shared.module.css";
@@ -86,18 +85,10 @@ export default function UpdateAppPage() {
           <MaxWidthContainer>
             <IonList inset color="primary">
               <IonItem>
-                <IonLabel>Current version</IonLabel>
+                <IonLabel>Current commit</IonLabel>
                 <IonLabel slot="end" color="medium">
-                  <AppVersionInfo />
+                  {import.meta.env.APP_COMMIT_SHA.slice(0, 8) || "Unknown"}
                 </IonLabel>
-              </IonItem>
-              <IonItem
-                href="https://github.com/aeharding/voyager/releases"
-                target="_blank"
-                rel="noopener noreferrer"
-                detail
-              >
-                <IonLabel>Release notes</IonLabel>
               </IonItem>
             </IonList>
 

@@ -16,6 +16,7 @@ const link = {
   author_fullname: "t2_a1",
   subreddit: "test",
   subreddit_id: "t5_2qh23",
+  sr_detail: { community_icon: "https://example.com/icon.png?a=1&amp;b=2" },
   permalink: "/r/test/comments/abc123/hello/",
   url: "https://example.com/a.jpg",
   selftext: "",
@@ -123,12 +124,14 @@ describe("RedditClient", () => {
 
     expect(requests[0]!.body).toContain("installed_client");
     expect(requests[1]!.url).toContain("/r/test/top?t=week");
+    expect(requests[1]!.url).toContain("sr_detail=true");
     expect(result.next_page).toBe("t3_next");
 
     const { post, community } = result.data[0]!;
     expect(post.url).toBe("https://example.com/a.jpg");
     expect(post.upvotes - post.downvotes).toBe(10);
     expect(community.name).toBe("test");
+    expect(community.icon).toBe("https://example.com/icon.png?a=1&b=2");
   });
 
   it("builds a comment tree and pages in withheld comments", async () => {

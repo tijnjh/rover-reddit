@@ -258,7 +258,7 @@ const baseState: SettingsState = {
           : OPostAppearanceType.Large,
     },
     theme: "default",
-    votesTheme: "lemmy",
+    votesTheme: "reddit",
     voting: {
       voteDisplayMode: OVoteDisplayMode.Total,
     },

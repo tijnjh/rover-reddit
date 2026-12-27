@@ -72,7 +72,7 @@ function hash(text: string) {
 export function community(
   name: string,
   fullname: string,
-  sub?: RedditSubreddit,
+  sub?: Partial<RedditSubreddit> | null,
 ): Community {
   const id = toNumericId(fullname);
   remember("community", id, name);
@@ -238,7 +238,7 @@ export function postView(link: RedditLink): PostView {
   return {
     post: converted,
     creator: person(link.author, link.author_fullname),
-    community: community(link.subreddit, link.subreddit_id),
+    community: community(link.subreddit, link.subreddit_id, link.sr_detail),
     creator_is_moderator: link.distinguished === "moderator",
     creator_is_admin: link.distinguished === "admin",
     creator_banned_from_community: false,

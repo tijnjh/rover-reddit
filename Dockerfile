@@ -34,6 +34,7 @@ COPY scripts ./scripts
 COPY src ./src
 
 # Build
+ARG APP_COMMIT_SHA
 RUN pnpm build
 
 

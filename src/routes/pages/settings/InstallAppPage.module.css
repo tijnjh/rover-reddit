@@ -1,48 +1,21 @@
 .container {
   composes: ion-padding from global;
 
+  max-width: 30rem;
+  margin: 32px auto;
   line-height: 1.5;
+  text-align: center;
 
-  container-type: size;
-}
-
-.badgeContainer {
-  display: grid;
-  grid-template-rows: 50px;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px 0;
-  height: auto;
-
-  a {
-    display: flex;
+  img {
+    border-radius: 16px;
   }
 
-  @container (max-width: 360px) {
-    grid-template-columns: 1fr;
-    gap: 20px 0;
+  ol {
+    text-align: left;
+    padding-inline-start: 1.5rem;
   }
 
-  @container (min-width: 650px) {
-    grid-template-columns: 1fr 1fr 1fr 1fr;
+  li + li {
+    margin-top: 12px;
   }
-}
-
-.badgeItem {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.badgeImg {
-  height: 45px;
-}
-
-.h3 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.installLink {
-  text-decoration: underline;
 }

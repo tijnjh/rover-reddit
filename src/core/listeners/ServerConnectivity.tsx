@@ -75,8 +75,8 @@ export default function ServerConnectivity() {
     if (!unsupportedSoftware) return;
 
     presentAlert({
-      header: "Unsupported instance",
-      message: `Voyager can't connect to ${connectedInstance} because it's not running a supported version of Lemmy or Piefed. Please try connecting to a different instance.`,
+      header: "Connection failed",
+      message: `Rover couldn't connect to ${connectedInstance}. Please try again later.`,
       buttons: [
         {
           text: "OK",

@@ -22,7 +22,7 @@ export default function BackupSettings() {
           text: "Backup",
           handler: () => {
             (async () => {
-              const filename = `voyager-export-${Math.floor(Date.now() / 1_000)}.json`;
+              const filename = `rover-export-${Math.floor(Date.now() / 1_000)}.json`;
 
               const backup = await createBackup();
 
