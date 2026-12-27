@@ -7,11 +7,21 @@ import {
   shieldOutline,
   star,
 } from "ionicons/icons";
-import { MouseEvent, RefObject, TouchEvent, useMemo, useRef } from "react";
+import { HapticDrag, hapticDrag } from "ios-haptics";
+import {
+  MouseEvent,
+  RefObject,
+  TouchEvent,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
 import { VListHandle } from "virtua";
 
 import { findCurrentPage } from "#/helpers/ionic";
 import useHapticFeedback from "#/helpers/useHapticFeedback";
+import { supportsWebHaptics } from "#/helpers/webHaptics";
+import { useAppSelector } from "#/store";
 
 import styles from "./AlphabetJump.module.css";
 
@@ -106,6 +116,22 @@ export default function AlphabetJump({
 
   const containerRef = useRef<HTMLDivElement>(null);
   const vibrate = useHapticFeedback();
+  const hapticsEnabled = useAppSelector(
+    (state) => state.settings.general.enableHapticFeedback,
+  );
+  const hapticDragRef = useRef<HapticDrag>(undefined);
+
+  useEffect(() => {
+    if (!hapticsEnabled || !supportsWebHaptics()) return;
+
+    const drag = hapticDrag(containerRef.current);
+    hapticDragRef.current = drag;
+
+    return () => {
+      drag.destroy();
+      hapticDragRef.current = undefined;
+    };
+  }, [hapticsEnabled]);
 
   const onStart = () => {
     containerElTopRef.current = containerRef.current?.getBoundingClientRect();
@@ -140,6 +166,7 @@ export default function AlphabetJump({
       if (currentScrollOfset === scrollViewRef.current?.scrollTop) return;
 
       vibrate({ style: ImpactStyle.Light });
+      hapticDragRef.current?.trigger();
     });
   };
 

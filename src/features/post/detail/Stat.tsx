@@ -1,6 +1,7 @@
 import { IonIcon } from "@ionic/react";
 
 import { cx } from "#/helpers/css";
+import { hapticTap } from "#/helpers/webHaptics";
 
 import sharedStyles from "#/features/shared/shared.module.css";
 import styles from "./Stat.module.css";
@@ -28,6 +29,7 @@ export default function Stat({
 
   return (
     <El
+      ref={El === "button" ? hapticTap : undefined}
       {...rest}
       className={cx(className, styles.base, button && sharedStyles.plainButton)}
     >

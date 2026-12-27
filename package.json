@@ -74,6 +74,7 @@
     "hls.js": "^1.7.5",
     "immer": "^11.2.14",
     "ionicons": "^8.1.1",
+    "ios-haptics": "^3.4.0",
     "mdast-util-gfm-autolink-literal-lemmy": "^3.1.0",
     "mdast-util-gfm-strikethrough": "^2.0.1",
     "mdast-util-gfm-table": "^2.0.1",

@@ -1,0 +1,4 @@
+/* Without the label from ios-haptics on top, taps go straight to the element */
+.haptics-disabled [data-haptic-trigger] {
+  display: none;
+}

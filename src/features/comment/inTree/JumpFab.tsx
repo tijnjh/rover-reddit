@@ -7,6 +7,7 @@ import { useAppPageVListHandleRef } from "#/helpers/AppPage";
 import { getPlatform } from "#/helpers/device";
 import { findCurrentPage } from "#/helpers/ionic";
 import useHapticFeedback from "#/helpers/useHapticFeedback";
+import { hapticTap } from "#/helpers/webHaptics";
 import { useAppSelector } from "#/store";
 
 export default function JumpFab() {
@@ -114,7 +115,11 @@ export default function JumpFab() {
 
   return (
     <IonFab slot="fixed" vertical={vertical} horizontal={horizontal}>
-      <IonFabButton aria-label="Jump to next comment" {...bind()}>
+      <IonFabButton
+        ref={hapticTap}
+        aria-label="Jump to next comment"
+        {...bind()}
+      >
         <IonIcon icon={chevronDownOutline} />
       </IonFabButton>
     </IonFab>

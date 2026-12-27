@@ -1,12 +1,13 @@
 import { ImpactStyle } from "@capacitor/haptics";
 import { IonTabButton } from "@ionic/react";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { LongPressReactEvents, useLongPress } from "use-long-press";
 
 import { findCurrentPage } from "#/helpers/ionic";
 import { scrollUpIfNeeded } from "#/helpers/scrollUpIfNeeded";
 import useHapticFeedback from "#/helpers/useHapticFeedback";
 import { useOptimizedIonRouter } from "#/helpers/useOptimizedIonRouter";
+import { hapticTap } from "#/helpers/webHaptics";
 
 import styles from "./shared.module.css";
 
@@ -121,6 +122,13 @@ export default function SharedTabButton({
     }),
     [longPressedRef],
   );
+
+  // IonTabButton doesn't forward its ref to the element
+  useEffect(() => {
+    hapticTap(
+      document.querySelector<HTMLElement>(`ion-tab-button[tab="${rest.tab}"]`),
+    );
+  }, [rest.tab]);
 
   const longPressBind = useLongPress(onLongPress, tabLongPressSettings);
 

@@ -1,6 +1,7 @@
 import { IonItem, IonToggle } from "@ionic/react";
 
 import { getPlatform } from "#/helpers/device";
+import { supportsWebHaptics } from "#/helpers/webHaptics";
 import { useAppDispatch, useAppSelector } from "#/store";
 
 import { setEnableHapticFeedback } from "../../settingsSlice";
@@ -12,7 +13,12 @@ export default function Haptics() {
   );
 
   // Some devices do not support haptics
-  if (getPlatform() !== "capacitor" && !("vibrate" in window.navigator)) return;
+  if (
+    getPlatform() !== "capacitor" &&
+    !("vibrate" in window.navigator) &&
+    !supportsWebHaptics()
+  )
+    return;
 
   return (
     <IonItem>

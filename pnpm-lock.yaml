@@ -150,6 +150,9 @@ importers:
       ionicons:
         specifier: ^8.1.1
         version: 8.1.1
+      ios-haptics:
+        specifier: ^3.4.0
+        version: 3.4.0
       mdast-util-gfm-autolink-literal-lemmy:
         specifier: ^3.1.0
         version: 3.1.0
@@ -3935,6 +3938,9 @@ packages:
 
   ionicons@8.1.1:
     resolution: {integrity: sha512-VJjbZjjyzFmI0MAtlUKRprLpD4MbGbwcijk2aduu/a3jhGhlSUC/tQ2wM3p0/SF44/oDFdl0bdZMya3rZxnoyg==}
+
+  ios-haptics@3.4.0:
+    resolution: {integrity: sha512-NJVPfSArwHin1xCLeGLqMftUA9Wo/dKuyPBLckQczp3RWbiNI3gEY3lIK0eKqk2+cwNPyMzEZQU+E2sisz15/Q==}
 
   ip-address@10.7.7:
     resolution: {integrity: sha512-He15rAs4jip5AEAz7XM9L+S6Y8LBMIDj6YewbYuJfmDnOCKWb+3TLOGnHFBTAIW7wpm5ohtZ+Xyo5PEaG+O2vQ==}
@@ -10481,6 +10487,8 @@ snapshots:
   ionicons@8.1.1:
     dependencies:
       '@stencil/core': 4.45.6
+
+  ios-haptics@3.4.0: {}
 
   ip-address@10.7.7: {}
 

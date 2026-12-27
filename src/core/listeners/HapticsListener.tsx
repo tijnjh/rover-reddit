@@ -2,9 +2,19 @@ import { ImpactStyle } from "@capacitor/haptics";
 import { useEffect } from "react";
 
 import useHapticFeedback from "#/helpers/useHapticFeedback";
+import { useAppSelector } from "#/store";
+
+import "./HapticsListener.css";
 
 export default function HapticsListener() {
   const vibrate = useHapticFeedback();
+  const enabled = useAppSelector(
+    (state) => state.settings.general.enableHapticFeedback,
+  );
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("haptics-disabled", !enabled);
+  }, [enabled]);
 
   useEffect(() => {
     const handleToggleChange = (e: Event) => {
