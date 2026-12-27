@@ -71,6 +71,7 @@
     "dexie-export-import": "^4.4.2",
     "editate": "0.7.3",
     "es-toolkit": "^1.54.0",
+    "hls.js": "^1.7.5",
     "immer": "^11.2.14",
     "ionicons": "^8.1.1",
     "mdast-util-gfm-autolink-literal-lemmy": "^3.1.0",

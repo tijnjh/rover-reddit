@@ -17,6 +17,8 @@ import { cx } from "#/helpers/css";
 import { stopIonicTapClick } from "#/helpers/ionic";
 import { getVideoSrcForUrl } from "#/helpers/url";
 
+import useVideoSource from "./useVideoSource";
+
 import styles from "./Player.module.css";
 
 export interface PlayerProps extends React.HTMLProps<HTMLElement> {
@@ -68,7 +70,8 @@ export default function Player({
   const wantedToPlayRef = useRef(false);
   const wasAutoPausedRef = useRef(false);
 
-  const src = useMemo(() => getVideoSrcForUrl(potentialSrc), [potentialSrc]);
+  const url = useMemo(() => getVideoSrcForUrl(potentialSrc), [potentialSrc]);
+  const { src, ready } = useVideoSource(videoRef, url);
 
   useImperativeHandle(ref, () => videoRef.current as HTMLVideoElement, []);
 
@@ -124,6 +127,7 @@ export default function Player({
 
   useEffect(() => {
     if (!videoRef.current) return;
+    if (!ready) return;
     if (still) return;
     if (!pauseWhenNotInView) {
       if (autoPlay) resume();
@@ -136,7 +140,7 @@ export default function Player({
     } else {
       pause();
     }
-  }, [inView, pause, resume, pauseWhenNotInView, autoPlay, still]);
+  }, [inView, pause, resume, pauseWhenNotInView, autoPlay, still, ready]);
 
   useEffect(() => {
     if (!still) return;
@@ -168,7 +172,7 @@ export default function Player({
         {...rest}
         className={cx(styles.videoEl, className)}
         ref={setRefs}
-        src={`${src}#t=0.001`}
+        src={src && `${src}#t=0.001`}
         loop
         muted={muted}
         playsInline

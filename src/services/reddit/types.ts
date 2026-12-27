@@ -52,7 +52,7 @@ export interface RedditLink {
     { s?: { u?: string; gif?: string; mp4?: string } }
   >;
   preview?: { images: { source: RedditImage }[] };
-  media?: { reddit_video?: { fallback_url: string } } | null;
+  media?: { reddit_video?: { fallback_url: string; hls_url?: string } } | null;
 }
 
 export interface RedditComment {

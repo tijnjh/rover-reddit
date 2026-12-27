@@ -16,6 +16,7 @@ import {
   RedditSubreddit,
   RedditUser,
 } from "./types";
+import { rememberVideoStream } from "./videoStreams";
 
 const WEB = "https://reddit.com";
 
@@ -147,13 +148,14 @@ function media(link: RedditLink): {
     };
   }
 
-  const video = link.media?.reddit_video?.fallback_url;
-  if (video)
-    return {
-      url: clean(video),
-      thumbnail_url: preview,
-      url_content_type: "video/mp4",
-    };
+  const video = link.media?.reddit_video;
+  if (video) {
+    const url = clean(video.fallback_url);
+    const stream = clean(video.hls_url);
+    if (url && stream) rememberVideoStream(url, stream);
+
+    return { url, thumbnail_url: preview, url_content_type: "video/mp4" };
+  }
 
   if (link.is_self) return {};
 

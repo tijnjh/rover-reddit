@@ -27,7 +27,7 @@ The web build reaches Reddit through a same-origin `/_reddit/` proxy, configured
 
 - Not available: image uploads, modlog, report queues, bans, comment search, blocking subreddits, registration, restoring deleted content.
 - Vote counts are Reddit's fuzzed score; downvotes are estimated from the upvote ratio.
-- Videos play without sound (Reddit serves audio separately).
+- Video sound comes from Reddit's HLS stream (through hls.js outside Apple browsers). Saved videos are silent.
 - Galleries show the first image, with the rest inline in the post body.
 - The `ios/`, `android/`, `src-tauri/` and store metadata folders are still Voyager's and have not been adapted.
 

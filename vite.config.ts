@@ -97,7 +97,9 @@ export default defineConfig({
     chunkSizeWarningLimit: 5_000,
     rolldownOptions: {
       output: {
-        manualChunks: () => "index.js",
+        // hls.js stays separate: Apple browsers play HLS natively and skip it
+        manualChunks: (id) =>
+          id.includes("node_modules/hls.js") ? "hls" : "index.js",
 
         // ---- Reproducible builds (f-droid) ----
         ...(process.env.CI_PLATFORM === "android" ||
