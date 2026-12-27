@@ -63,7 +63,9 @@ export function getVoteErrorMessage(error: unknown): string {
       if (error instanceof InvalidBotActionError)
         return "You marked your account as a bot, so you can't vote.";
     },
-    "Problem voting, please try again.",
+    error instanceof Error && error.message
+      ? `Problem voting: ${error.message}`
+      : "Problem voting, please try again.",
   );
 }
 

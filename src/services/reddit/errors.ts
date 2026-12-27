@@ -1,9 +1,11 @@
 import { ResponseError } from "threadiverse";
 
 export class RedditError extends ResponseError {
-  constructor(code: string, status?: number) {
+  constructor(code: string, status?: number, reason?: string) {
     super(code, { status });
-    this.message = MESSAGES[code] ?? `Reddit error: ${code}`;
+    this.message =
+      MESSAGES[code] ??
+      (reason ? `${reason} (${code})` : `Reddit error: ${code}`);
   }
 }
 

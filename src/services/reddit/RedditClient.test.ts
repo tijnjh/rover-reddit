@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getVoteErrorMessage } from "#/helpers/errorMessages";
 import { buildCommentsTreeWithMissing } from "#/helpers/lemmy";
 
 import { buildAccountJwt, usernameFromJwt } from "./auth";
@@ -160,6 +161,33 @@ describe("RedditClient", () => {
     expect(view.post_view.my_vote).toBe(1);
     expect(view.post_view.post.score).toBe(11);
     expect(requests.at(-1)!.body).toContain("dir=1");
+  });
+
+  it("votes on a comment without looking it up first", async () => {
+    await client().voteOnComment(parseInt("c1", 36), 1);
+
+    expect(requests.some(({ url }) => url.includes("/api/info"))).toBe(false);
+    expect(requests.at(-1)!.url).toContain("/api/vote");
+    expect(requests.at(-1)!.body).toBe("id=t1_c1&dir=1");
+  });
+
+  it("reports why Reddit refused a comment vote", async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url.includes("/api/vote"))
+        return Response.json(
+          { message: "Forbidden", explanation: "this thread is archived" },
+          { status: 403 },
+        );
+      return Response.json(respond(url));
+    });
+
+    const error = await client()
+      .voteOnComment(parseInt("c1", 36), 1)
+      .catch((error: unknown) => error);
+
+    expect(getVoteErrorMessage(error)).toBe(
+      "Problem voting: this thread is archived (http_403)",
+    );
   });
 
   it("refuses to write when logged out", async () => {

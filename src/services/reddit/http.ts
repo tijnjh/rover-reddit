@@ -20,6 +20,18 @@ function toSearchParams(params: Params) {
   );
 }
 
+/** Reddit usually says why it refused a request, but not always, or as HTML */
+async function readReason(response: Response): Promise<string | undefined> {
+  try {
+    const { explanation, reason, message } = await response.json();
+    return [explanation, reason, message].find(
+      (text) => text && typeof text === "string",
+    );
+  } catch {
+    return;
+  }
+}
+
 export function createHttp(username: string | undefined): Http {
   async function request<T>(
     method: "GET" | "POST",
@@ -54,7 +66,11 @@ export function createHttp(username: string | undefined): Http {
     if (response.status === 429)
       throw new RateLimitedError("too_many_requests");
     if (!response.ok)
-      throw new RedditError(`http_${response.status}`, response.status);
+      throw new RedditError(
+        `http_${response.status}`,
+        response.status,
+        await readReason(response),
+      );
 
     const json = await response.json();
 

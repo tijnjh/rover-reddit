@@ -576,13 +576,16 @@ export default class RedditClient extends BaseClient {
     return { comment_view: view };
   }
 
+  /** Unlike `likeComment`, this doesn't depend on looking up the comment */
+  async voteOnComment(id: number, vote: 1 | -1 | 0) {
+    await this.act("/api/vote", { id: `t1_${toId36(id)}`, dir: vote });
+  }
+
   async likeComment(payload: { comment_id: number; is_upvote?: boolean }) {
-    const view = await this.fetchComment(payload.comment_id);
     const vote = voteValue(payload.is_upvote);
-    await this.act("/api/vote", {
-      id: `t1_${toId36(payload.comment_id)}`,
-      dir: vote,
-    });
+    await this.voteOnComment(payload.comment_id, vote);
+
+    const view = await this.fetchComment(payload.comment_id);
     applyVote(view.comment, view.my_vote ?? 0, vote);
 
     return { comment_view: { ...view, my_vote: vote || undefined } };

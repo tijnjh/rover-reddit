@@ -26,9 +26,11 @@ export function buildBaseClientUrl(url: string): string {
   return `https://${url}`;
 }
 
-export function getClient(_url: string, jwt?: string): ThreadiverseClient {
+export type Client = ThreadiverseClient & Pick<RedditClient, "voteOnComment">;
+
+export function getClient(_url: string, jwt?: string): Client {
   const username = jwt ? usernameFromJwt(jwt) : undefined;
 
   // RedditClient implements the whole public surface of ThreadiverseClient
-  return new RedditClient(username) as unknown as ThreadiverseClient;
+  return new RedditClient(username) as unknown as Client;
 }
