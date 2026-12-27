@@ -22,7 +22,6 @@ import React, { use, useEffect } from "react";
 
 import { userHandleSelector } from "#/features/auth/authSelectors";
 import { gesture } from "#/features/icons";
-import useShouldInstall from "#/features/pwa/useShouldInstall";
 import { getIconSrc } from "#/features/settings/appIcon/AppIcon";
 import BiometricIcon from "#/features/settings/biometric/BiometricIcon";
 import {
@@ -67,7 +66,6 @@ export function IconBg({ color, size, children, slot }: IconBgProps) {
 export default function SettingsPage() {
   const hasErrors = useAppSelector(hasErrorsSelector);
   const { status: updateStatus, checkForUpdates } = use(UpdateContext);
-  const shouldInstall = useShouldInstall();
   const currentHandle = useAppSelector(userHandleSelector);
   const icon = useAppSelector((state) => state.appIcon.icon);
   const biometricSupported = useAppSelector(biometricSupportedSelector);
@@ -109,7 +107,6 @@ export default function SettingsPage() {
                 <IonIcon icon={apps} />
               </IconBg>
               <IonLabel className="ion-text-nowrap">Install app</IonLabel>
-              {shouldInstall && <IonBadge color="danger">1</IonBadge>}
             </IonItem>
 
             <IonItem routerLink="/settings/update" button detail>

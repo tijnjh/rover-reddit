@@ -8,7 +8,8 @@ export default function AppDetails() {
       <img src="/logo.png" alt="" />
       <div>
         Rover <AppVersionInfo verbose betaAs="aside" />
-        <aside>by Alexander Harding</aside>
+        <aside>by tijn</aside>
+        <aside>Built on Voyager by Alexander Harding</aside>
       </div>
     </div>
   );
