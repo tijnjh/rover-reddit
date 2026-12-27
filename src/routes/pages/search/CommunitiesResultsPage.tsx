@@ -80,7 +80,7 @@ export default function CommunitiesResultsPage({
             />
           </IonButtons>
 
-          <IonTitle>{search ? <>“{search}”</> : "Communities"}</IonTitle>
+          <IonTitle>{search ? <>“{search}”</> : "Subreddits"}</IonTitle>
 
           <IonButtons slot="end">
             <ListingTypeFilter

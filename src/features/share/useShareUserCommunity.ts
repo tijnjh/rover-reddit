@@ -42,7 +42,7 @@ export default function useShareUserCommunity(
     );
 
     presentActionSheet({
-      header: `Share ${isCommunity(item) ? "community" : "user"} link via...`,
+      header: `Share ${isCommunity(item) ? "subreddit" : "user"} link via...`,
       buttons: instanceCandidates.map((instance) => ({
         text: instance,
         handler: () => {

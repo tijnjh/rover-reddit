@@ -91,7 +91,7 @@ function MultiredditPageContent({ owner, multi }: MultiredditPageParams) {
                 <IonToolbar>
                   <IonButtons slot="start">
                     <IonBackButton
-                      text="Communities"
+                      text="Subreddits"
                       defaultHref={buildGeneralBrowseLink("")}
                     />
                   </IonButtons>

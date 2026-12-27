@@ -57,7 +57,7 @@ export function buildBlockedUser(blocked: boolean): AppToastOptions {
 export function buildBlockedCommunity(blocked: boolean): AppToastOptions {
   return {
     ...shortSuccessDefaults,
-    message: `Community ${blocked ? "blocked" : "unblocked"}!`,
+    message: `Subreddit ${blocked ? "blocked" : "unblocked"}!`,
   };
 }
 
@@ -82,7 +82,7 @@ export function buildSuccessSubscribing(
 export function buildFavorited(favorited: boolean): AppToastOptions {
   return {
     ...shortSuccessDefaults,
-    message: `${favorited ? "Unfavorited" : "Favorited"} community!`,
+    message: `${favorited ? "Unfavorited" : "Favorited"} subreddit!`,
   };
 }
 
@@ -288,7 +288,7 @@ export const replyStubError: AppToastOptions = {
 
 export const randomCommunityFailed: AppToastOptions = {
   ...shortFailDefaults,
-  message: "Failed to find random community",
+  message: "Failed to find random subreddit",
   color: "warning",
 };
 

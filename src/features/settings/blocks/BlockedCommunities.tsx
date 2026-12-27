@@ -41,7 +41,7 @@ export default function BlockedCommunities() {
   return (
     <>
       <ListHeader>
-        <IonLabel>Blocked Communities</IonLabel>
+        <IonLabel>Blocked Subreddits</IonLabel>
       </ListHeader>
       <IonList inset>
         {sortedCommunities?.length ? (
@@ -64,7 +64,7 @@ export default function BlockedCommunities() {
           ))
         ) : (
           <IonItem>
-            <IonLabel color="medium">No blocked communities</IonLabel>
+            <IonLabel color="medium">No blocked subreddits</IonLabel>
           </IonItem>
         )}
       </IonList>

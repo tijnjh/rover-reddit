@@ -50,8 +50,8 @@ export async function banFromCommunityWithCapabilities(
   if (!supported) {
     throw new UnsupportedError(
       payload.remove_or_restore_data
-        ? "Removing or restoring user content with a community ban is not supported on this server"
-        : "Community bans are not supported on this server",
+        ? "Removing or restoring user content with a subreddit ban is not supported on this server"
+        : "Subreddit bans are not supported on this server",
     );
   }
 

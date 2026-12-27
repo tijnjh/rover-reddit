@@ -37,6 +37,7 @@ interface CommunityLinkProps {
   disableInstanceClick?: boolean;
   hideIcon?: boolean;
   hideSubscribed?: boolean;
+  prefix?: React.ReactNode;
 
   className?: string;
 }
@@ -50,6 +51,7 @@ export default function CommunityLink({
   disableInstanceClick,
   hideIcon,
   hideSubscribed,
+  prefix,
 }: CommunityLinkProps) {
   const [present] = useIonActionSheet();
 
@@ -84,7 +86,7 @@ export default function CommunityLink({
           },
         },
         {
-          text: `${isBlocked ? "Unblock" : "Block"} Community`,
+          text: `${isBlocked ? "Unblock" : "Block"} Subreddit`,
           icon: removeCircleOutline,
           role: "destructive",
           handler: () => {
@@ -128,6 +130,7 @@ export default function CommunityLink({
         hideCommunity ? sharedStyles.hide : undefined,
       )}
     >
+      {prefix ? <>{prefix} </> : undefined}
       <Link
         className={sharedStyles.link}
         to={buildGeneralBrowseLink(`/c/${handle}`)}

@@ -128,7 +128,7 @@ export default function SpecialFeedPage({ type }: SpecialFeedProps) {
                 <IonToolbar>
                   <IonButtons slot="start">
                     <IonBackButton
-                      text="Communities"
+                      text="Subreddits"
                       defaultHref={buildGeneralBrowseLink("")}
                     />
                   </IonButtons>
@@ -167,6 +167,6 @@ export function listingTypeTitle(type: ListingType): string {
     case "subscribed":
       return "Home";
     case "moderator_view":
-      return "Modded";
+      return "Moderator";
   }
 }

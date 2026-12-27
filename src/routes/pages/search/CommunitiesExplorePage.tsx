@@ -51,7 +51,7 @@ export default function CommunitiesExplorePage() {
             />
           </IonButtons>
 
-          <IonTitle>Communities</IonTitle>
+          <IonTitle>Subreddits</IonTitle>
 
           <IonButtons slot="end">
             <ListingTypeFilter

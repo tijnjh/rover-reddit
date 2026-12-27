@@ -80,13 +80,11 @@ export type ItemType =
   | CustomItem;
 
 interface CommunitiesListParams {
-  actor: string;
   communities: Community[];
   onListAtTopChange?: (isAtTop: boolean) => void;
 }
 
 function ResolvedCommunitiesList({
-  actor,
   communities,
   onListAtTopChange,
 }: CommunitiesListParams) {
@@ -197,8 +195,8 @@ function ResolvedCommunitiesList({
 
     const upThroughFavorites: ItemType[] = compact([
       jwt && { type: "home" },
-      { type: "all" },
       { type: "local" },
+      { type: "all" },
       showModeratorFeed && { type: "mod" },
       ...favoriteItems,
       // Counted with the above: rows can be added here while it's on screen
@@ -292,7 +290,6 @@ function ResolvedCommunitiesList({
             <Item
               item={item}
               key={index}
-              actor={actor}
               line={items[index + 1] && items[index + 1]!.type !== "separator"}
             />
           ))}

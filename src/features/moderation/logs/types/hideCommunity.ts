@@ -11,7 +11,7 @@ export default function hideCommunity(item: ModlogItem): LogEntryData {
   const hidden = !item.modlog.is_revert;
   return {
     icon: hidden ? eyeOff : eye,
-    title: `${hidden ? "Hid" : "Unhid"} Community`,
+    title: `${hidden ? "Hid" : "Unhid"} Subreddit`,
     by: item.moderator,
     role: getAdminRole(item.moderator),
     message: item.target_community

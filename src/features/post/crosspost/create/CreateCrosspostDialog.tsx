@@ -146,7 +146,7 @@ export default function CreateCrosspostDialog({
           onClick={() => presentCommunitySelectorModal({ cssClass: "small" })}
         >
           <div className={styles.communitySelectorContents}>
-            <div>Community</div>
+            <div>Subreddit</div>
             <IonText
               color={!community ? "medium" : undefined}
               className={styles.ellipsis}

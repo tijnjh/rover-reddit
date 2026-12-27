@@ -1,5 +1,6 @@
 import { IonItemDivider } from "@ionic/react";
 
+import { cx } from "#/helpers/css";
 import { useAppSelector } from "#/store";
 
 import CommunityListItem from "./items/CommunityListItem";
@@ -9,20 +10,20 @@ import SpecialItem from "./items/SpecialItem";
 import { ItemType } from "./ResolvedCommunitiesList";
 
 import sharedStyles from "#/features/shared/shared.module.css";
+import styles from "./ResolvedCommunitiesList.module.css";
 
 interface ItemProps {
   item: ItemType;
-  actor: string;
   line: boolean | undefined;
 }
 
-export default function Item({ item, actor, line }: ItemProps) {
+export default function Item({ item, line }: ItemProps) {
   const favorites = useAppSelector((state) => state.community.favorites);
 
   switch (item.type) {
     case "separator":
       return (
-        <IonItemDivider className={sharedStyles.maxWidth}>
+        <IonItemDivider className={cx(sharedStyles.maxWidth, styles.separator)}>
           {item.value}
         </IonItemDivider>
       );
@@ -33,7 +34,6 @@ export default function Item({ item, actor, line }: ItemProps) {
       return (
         <SpecialItem
           type={item.type}
-          actor={actor}
           line={line}
           className={sharedStyles.maxWidth}
         />

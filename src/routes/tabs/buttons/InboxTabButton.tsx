@@ -1,5 +1,5 @@
 import { IonBadge, IonIcon, IonLabel } from "@ionic/react";
-import { fileTray } from "ionicons/icons";
+import { mail } from "ionicons/icons";
 
 import { totalUnreadSelector } from "#/features/inbox/inboxSlice";
 import { formatNumber } from "#/helpers/number";
@@ -14,7 +14,7 @@ function InboxTabButton(props: TabButtonProps) {
 
   return (
     <SharedTabButton {...props}>
-      <IonIcon aria-hidden="true" icon={fileTray} />
+      <IonIcon aria-hidden="true" icon={mail} />
       <IonLabel>Inbox</IonLabel>
       {totalUnread ? (
         <IonBadge

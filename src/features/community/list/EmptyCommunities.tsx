@@ -6,13 +6,10 @@ import {
   useIonAlert,
   useIonModal,
 } from "@ionic/react";
-import {
-  duplicateOutline,
-  earthOutline,
-  helpCircleOutline,
-} from "ionicons/icons";
+import { duplicateOutline, helpCircleOutline } from "ionicons/icons";
 
 import StarterPacksModal from "#/features/feed/empty/home/StarterPacksModal";
+import { allPosts } from "#/features/icons";
 import { MaxWidthContainer } from "#/features/shared/AppContent";
 import { useAppPageRef } from "#/helpers/AppPage";
 import { useBuildGeneralBrowseLink } from "#/helpers/routes";
@@ -35,9 +32,9 @@ export default function EmptyCommunities() {
 
   function onClickHelp() {
     presentAlert({
-      header: "How to subscribe to a specific community",
+      header: "How to subscribe to a specific subreddit",
       message:
-        "Long press any community label, or tap the ellipsis icon in the header of any community feed. Then, tap subscribe.",
+        "Long press any subreddit label, or tap the ellipsis icon in the header of any subreddit feed. Then, tap subscribe.",
       buttons: ["OK"],
     });
   }
@@ -49,21 +46,21 @@ export default function EmptyCommunities() {
           <p>
             This is your{" "}
             <IonText color="primary">
-              <strong>communities list</strong>
+              <strong>subreddits list</strong>
             </IonText>
-            . It shows communities that you follow. But it&apos;s empty right
+            . It shows subreddits that you follow. But it&apos;s empty right
             now!
           </p>
           <p>
-            When you <strong>subscribe to a community</strong>, it will show
+            When you <strong>subscribe to a subreddit</strong>, it will show
             here. Go to the{" "}
             <IonChip
               outline
               className={styles.inlineChip}
               onClick={() => router.push(buildGeneralBrowseLink("/all"))}
             >
-              <IonIcon icon={earthOutline} color="primary-fixed" />{" "}
-              <strong>All</strong>
+              <IonIcon icon={allPosts} color="primary-fixed" />{" "}
+              <strong>All Posts</strong>
             </IonChip>{" "}
             feed above to start browsing.
           </p>
@@ -79,7 +76,7 @@ export default function EmptyCommunities() {
           }
         >
           <IonIcon icon={duplicateOutline} slot="start" color="primary" />{" "}
-          Starter Community Packs
+          Starter Subreddit Packs
         </IonItem>
         <IonItem onClick={onClickHelp} button detail={false}>
           <IonIcon icon={helpCircleOutline} slot="start" color="primary" /> How

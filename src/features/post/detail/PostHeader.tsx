@@ -197,6 +197,7 @@ export default function PostHeader({
                   <AnnouncementIcon />
                 ) : undefined}
                 <CommunityLink
+                  prefix="in"
                   community={post.community}
                   showInstanceWhenRemote
                   subscribed={post.subscribed}

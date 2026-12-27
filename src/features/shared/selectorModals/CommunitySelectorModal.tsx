@@ -36,8 +36,8 @@ export default function CommunitySelectorModal(
       {...props}
       getIndex={(community) => community.community.id}
       getLabel={(community) => getHandle(community.community)}
-      itemSingular="Community"
-      itemPlural="Communities"
+      itemSingular="Subreddit"
+      itemPlural="Subreddits"
     />
   );
 }

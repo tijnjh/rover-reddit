@@ -33,3 +33,11 @@
     height: 0;
   }
 }
+
+.separator {
+  --color: var(--ion-color-medium);
+
+  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 600;
+}

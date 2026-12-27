@@ -18,7 +18,7 @@ export default function RememberCommunityCommentSort() {
           dispatch(setRememberCommunityCommentSort(e.detail.checked))
         }
       >
-        Remember Community Sort
+        Remember Subreddit Sort
       </IonToggle>
     </IonItem>
   );

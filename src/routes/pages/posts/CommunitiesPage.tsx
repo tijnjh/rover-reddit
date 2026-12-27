@@ -30,7 +30,7 @@ const CommunitiesPageContent = memo(function CommunitiesPageContent({
         <CommunitiesListRedirectBootstrapper />
         <AppHeader>
           <IonToolbar>
-            <IonTitle>Communities</IonTitle>
+            <IonTitle>Subreddits</IonTitle>
             <IonButtons slot="end">
               <CommunitiesMoreActions />
             </IonButtons>

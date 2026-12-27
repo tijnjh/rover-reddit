@@ -14,14 +14,13 @@ import {
   bagCheck,
   ban,
   cog,
-  colorPalette,
   pricetag,
   reloadCircle,
 } from "ionicons/icons";
 import React, { use, useEffect } from "react";
 
 import { userHandleSelector } from "#/features/auth/authSelectors";
-import { gesture } from "#/features/icons";
+import { gesture, textSize } from "#/features/icons";
 import { getIconSrc } from "#/features/settings/appIcon/AppIcon";
 import BiometricIcon from "#/features/settings/biometric/BiometricIcon";
 import {
@@ -138,7 +137,7 @@ export default function SettingsPage() {
 
           <IonItem routerLink="/settings/appearance" button detail>
             <IconBg color="#0e7afe" size="1.2" slot="start">
-              <IonIcon icon={colorPalette} />
+              <IonIcon icon={textSize} />
             </IconBg>
             <IonLabel className="ion-text-nowrap">Appearance</IonLabel>
           </IonItem>
@@ -179,7 +178,10 @@ export default function SettingsPage() {
               >
                 <IonIcon icon={ban} />
               </IconBg>
-              <IonLabel className="ion-text-nowrap">Filters & Blocks</IonLabel>
+              <IonLabel className="ion-text-nowrap">
+                Filters & Blocks
+                <p>Users, Subreddits, Keywords</p>
+              </IonLabel>
             </IonItem>
           )}
 

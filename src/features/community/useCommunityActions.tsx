@@ -90,7 +90,7 @@ export default function useCommunityActions(
 
     if (!canPost) {
       presentToast({
-        message: "This community has disabled new posts",
+        message: "This subreddit has disabled new posts",
         position: "bottom",
         color: "warning",
       });
@@ -157,7 +157,7 @@ export default function useCommunityActions(
             },
           },
           {
-            text: "Only this community",
+            text: "Only this subreddit",
             role: "destructive",
             handler: () => {
               (async () => {

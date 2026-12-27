@@ -175,7 +175,7 @@ export default function ShareAsImage({ data, header }: ShareAsImageProps) {
               checked={hideCommunity}
               onIonChange={(e) => setHideCommunity(e.detail.checked)}
             >
-              Hide Community
+              Hide Subreddit
             </IonToggle>
           </IonItem>
         )}

@@ -7,7 +7,7 @@ import { buildBaseData, getAdminRole } from "./shared";
 export default function purgeCommunity(item: ModlogItem): LogEntryData {
   return {
     icon: trashBin,
-    title: "Purged Community",
+    title: "Purged Subreddit",
     by: item.moderator,
     role: getAdminRole(item.moderator),
     ...buildBaseData(item.modlog),

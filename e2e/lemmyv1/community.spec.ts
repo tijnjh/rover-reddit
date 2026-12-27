@@ -68,11 +68,11 @@ test("v1: blocking a community posts block", async ({ api, page }) => {
 
   await openCommunityActions(page, api);
   await page
-    .getByRole("button", { name: "Block Community", exact: true })
+    .getByRole("button", { name: "Block Subreddit", exact: true })
     .click();
 
   const call = await api.waitForCall("POST /api/v4/account/block/community");
   expect(call.body).toEqual({ community_id: 111, block: true });
 
-  await expect(page.getByText("Community blocked!")).toBeVisible();
+  await expect(page.getByText("Subreddit blocked!")).toBeVisible();
 });

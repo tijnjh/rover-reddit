@@ -43,7 +43,7 @@ test("v1: quick random community response waits for the page transition", async 
     observer.observe(document, { childList: true, subtree: true });
     listenForRandomPage();
   });
-  await page.getByText("Random Community").click();
+  await page.getByText("Random Subreddit").click();
   await expect(page).toHaveURL(/\/c\/test_comm/);
   expect(
     await page.evaluate(
@@ -75,7 +75,7 @@ test("v1: random community navigates to a community", async ({ api, page }) => {
   await page.goto(`/posts/${V1_HOST}/all`);
 
   await page.getByRole("tab", { name: "Search" }).click();
-  await page.getByText("Random Community").click();
+  await page.getByText("Random Subreddit").click();
   await requestStarted;
 
   await expect(page).toHaveURL(/\/search\/random$/);

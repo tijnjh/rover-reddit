@@ -1,8 +1,8 @@
 import { IonIcon, IonLabel } from "@ionic/react";
-import { telescope } from "ionicons/icons";
 
 import { instanceSelector, jwtSelector } from "#/features/auth/authSelectors";
 import { openTitleSearch } from "#/features/community/titleSearch/TitleSearch";
+import { tabPosts } from "#/features/icons";
 import { useOptimizedIonRouter } from "#/helpers/useOptimizedIonRouter";
 import { getDefaultServer } from "#/services/app";
 import { useAppSelector } from "#/store";
@@ -52,7 +52,7 @@ function PostsTabButton(props: TabButtonProps) {
       customBackAction={customBackAction}
       onLongPressExtraAction={onLongPressExtraAction}
     >
-      <IonIcon aria-hidden="true" icon={telescope} />
+      <IonIcon aria-hidden="true" icon={tabPosts} />
       <IonLabel>Posts</IonLabel>
     </SharedTabButton>
   );

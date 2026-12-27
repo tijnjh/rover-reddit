@@ -37,12 +37,12 @@ export default function CommunitySidebar({ community }: CommunitySidebarProps) {
         sidebar={
           community.community.sidebar ??
           community.community.summary ??
-          "**No community description available**"
+          "**No subreddit description available**"
         }
         people={mods?.map((m) => m.moderator) ?? []}
         counts={community.community}
         banner={community.community.banner}
-        name={`c/${getHandle(community.community)}`}
+        name={`r/${getHandle(community.community)}`}
         id={community.community.ap_id}
       />
     </>

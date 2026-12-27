@@ -11,7 +11,7 @@ export default function banFromCommunity(item: ModlogItem): LogEntryData {
   const banned = !item.modlog.is_revert;
   return {
     icon: banned ? personRemove : personAdd,
-    title: `${banned ? "Banned" : "Unbanned"} User from Community`,
+    title: `${banned ? "Banned" : "Unbanned"} User from Subreddit`,
     by: item.moderator,
     message:
       item.target_person && item.target_community

@@ -1,7 +1,8 @@
 import { IonIcon } from "@ionic/react";
-import { ellipsisHorizontal, ellipsisVertical } from "ionicons/icons";
+import { ellipsisVertical } from "ionicons/icons";
 import { ComponentProps } from "react";
 
+import { ellipsisCircles } from "#/features/icons";
 import { isIosTheme } from "#/helpers/device";
 
 export default function HeaderEllipsisIcon(
@@ -10,7 +11,7 @@ export default function HeaderEllipsisIcon(
   return (
     <IonIcon
       {...props}
-      icon={isIosTheme() ? ellipsisHorizontal : ellipsisVertical}
+      icon={isIosTheme() ? ellipsisCircles : ellipsisVertical}
       className={props.className}
     />
   );

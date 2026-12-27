@@ -2,11 +2,10 @@ import { useIonModal } from "@ionic/react";
 import { noop } from "es-toolkit";
 import {
   homeOutline,
-  libraryOutline,
   listOutline,
-  peopleOutline,
   pinOutline,
   shieldCheckmarkOutline,
+  trendingUpOutline,
 } from "ionicons/icons";
 import { CommunityView } from "threadiverse";
 
@@ -14,6 +13,7 @@ import {
   handleSelector,
   loggedInSelector,
 } from "#/features/auth/authSelectors";
+import { allPosts } from "#/features/icons";
 import SettingSelector from "#/features/settings/shared/SettingSelector";
 import CommunitySelectorModal from "#/features/shared/selectorModals/CommunitySelectorModal";
 import { getHandle } from "#/helpers/lemmy";
@@ -74,8 +74,8 @@ export default function DefaultFeed() {
       options={options}
       optionIcons={{
         [ODefaultFeedType.Home]: homeOutline,
-        [ODefaultFeedType.All]: libraryOutline,
-        [ODefaultFeedType.Local]: peopleOutline,
+        [ODefaultFeedType.All]: allPosts,
+        [ODefaultFeedType.Local]: trendingUpOutline,
         [ODefaultFeedType.CommunityList]: listOutline,
         [ODefaultFeedType.Community]: pinOutline,
         [ODefaultFeedType.Moderating]: shieldCheckmarkOutline,
@@ -83,7 +83,7 @@ export default function DefaultFeed() {
       getSelectedLabel={(option) => {
         if (option === ODefaultFeedType.CommunityList) return "List";
         if (option === ODefaultFeedType.Community)
-          if ("name" in defaultFeed) return `c/${defaultFeed.name}`;
+          if ("name" in defaultFeed) return `r/${defaultFeed.name}`;
       }}
     />
   );

@@ -118,8 +118,8 @@ export default function Report({
         header={`Report ${type}`}
         buttons={[
           {
-            text: "Breaks Community Rules",
-            data: "Breaks Community Rules",
+            text: "Breaks Subreddit Rules",
+            data: "Breaks Subreddit Rules",
           },
           {
             text: "Spam or Abuse",

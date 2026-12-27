@@ -139,7 +139,7 @@ function CommunityPageContent({ community, actor }: CommunityPageParams) {
     <div className={styles.headerContainer}>
       <IonSearchbar
         className={styles.communitySearchbar}
-        placeholder={`Search c/${community}`}
+        placeholder={`Search r/${community}`}
         onFocus={() => {
           setSearchOpen(true);
           searchbarRef.current?.setFocus();
@@ -225,7 +225,7 @@ function CommunityPageContent({ community, actor }: CommunityPageParams) {
                   )}
 
                   <IonSearchbar
-                    placeholder={`Search c/${community}`}
+                    placeholder={`Search r/${community}`}
                     ref={searchbarRef}
                     onBlur={() => setSearchOpen(false)}
                     className={cx(

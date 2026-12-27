@@ -1,6 +1,7 @@
 import { IonIcon, IonItem } from "@ionic/react";
-import { earth, home, people, shieldCheckmark } from "ionicons/icons";
+import { home, shieldCheckmark, trendingUp } from "ionicons/icons";
 
+import { allPosts } from "#/features/icons";
 import { attributedPreventOnClickNavigationBug } from "#/helpers/ionic";
 import { useBuildGeneralBrowseLink } from "#/helpers/routes";
 
@@ -8,14 +9,12 @@ import listStyles from "../ResolvedCommunitiesList.module.css";
 
 interface SpecialItemProps {
   type: "home" | "all" | "local" | "mod";
-  actor: string;
   line: boolean | undefined;
   className?: string;
 }
 
 export default function SpecialItem({
   type,
-  actor,
   line,
   className,
 }: SpecialItemProps) {
@@ -37,7 +36,7 @@ export default function SpecialItem({
       />
       <div className={listStyles.content}>
         {getTitle(type)}
-        <aside>{getDescription(type, actor)}</aside>
+        <aside>{getDescription(type)}</aside>
       </div>
     </IonItem>
   );
@@ -48,11 +47,11 @@ function getTitle(type: SpecialItemProps["type"]) {
     case "home":
       return "Home";
     case "all":
-      return "All";
+      return "All Posts";
     case "local":
-      return "Popular";
+      return "Popular Posts";
     case "mod":
-      return "Moderator";
+      return "Moderator Posts";
   }
 }
 
@@ -61,9 +60,9 @@ function getIcon(type: SpecialItemProps["type"]) {
     case "home":
       return home;
     case "all":
-      return earth;
+      return allPosts;
     case "local":
-      return people;
+      return trendingUp;
     case "mod":
       return shieldCheckmark;
   }
@@ -72,25 +71,25 @@ function getIcon(type: SpecialItemProps["type"]) {
 function getIconBg(type: SpecialItemProps["type"]) {
   switch (type) {
     case "home":
-      return "red";
+      return "#fc1463";
     case "all":
-      return "#009dff";
+      return "#00cc2c";
     case "local":
-      return "#00f100";
+      return "#0a84ff";
     case "mod":
       return "#464646";
   }
 }
 
-function getDescription(type: SpecialItemProps["type"], actor: string) {
+function getDescription(type: SpecialItemProps["type"]) {
   switch (type) {
     case "home":
       return "Posts from subscriptions";
     case "all":
-      return "Posts across all federated communities";
+      return "Posts across all subreddits";
     case "local":
-      return `Posts from communities on ${actor}`;
+      return "Most popular posts across Reddit";
     case "mod":
-      return "Posts from moderated communities";
+      return "Posts from moderated subreddits";
   }
 }

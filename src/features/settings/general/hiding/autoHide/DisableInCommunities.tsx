@@ -18,7 +18,7 @@ export default function DisableInCommunities() {
           dispatch(setDisableAutoHideInCommunities(e.detail.checked))
         }
       >
-        Disable in Communities
+        Disable in Subreddits
       </IonToggle>
     </IonItem>
   );

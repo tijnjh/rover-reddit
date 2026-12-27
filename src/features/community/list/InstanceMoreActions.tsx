@@ -31,7 +31,7 @@ export default function CommunitiesMoreActions() {
           },
         },
         {
-          text: "Starter Community Packs",
+          text: "Starter Subreddit Packs",
           icon: duplicateOutline,
           handler: () => {
             presentStarterPacksModal({

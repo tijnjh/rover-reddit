@@ -59,7 +59,7 @@ function seedThread(api: MockApi) {
 test("v1: reporting a post with a preset reason", async ({ api, page }) => {
   seedThread(api);
   api.mock("POST /api/v4/post/report", {
-    json: { post_report_view: postReportView("Breaks Community Rules") },
+    json: { post_report_view: postReportView("Breaks Subreddit Rules") },
   });
 
   await page.goto(POST_URL);
@@ -68,13 +68,13 @@ test("v1: reporting a post with a preset reason", async ({ api, page }) => {
   await page.getByRole("button", { name: "More options" }).click();
   await page.getByRole("button", { name: "Report", exact: true }).click();
   await page
-    .getByRole("button", { name: "Breaks Community Rules", exact: true })
+    .getByRole("button", { name: "Breaks Subreddit Rules", exact: true })
     .click();
 
   const call = await api.waitForCall("POST /api/v4/post/report");
   expect(call.body).toEqual({
     post_id: 1,
-    reason: "Breaks Community Rules",
+    reason: "Breaks Subreddit Rules",
   });
 
   await expect(page.getByText("Post reported!")).toBeVisible();

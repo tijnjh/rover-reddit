@@ -18,7 +18,7 @@ export default function RememberType() {
           dispatch(setRememberPostAppearance(e.detail.checked))
         }
       >
-        Post Size Per Community
+        Post Size Per Subreddit
       </IonToggle>
     </IonItem>
   );

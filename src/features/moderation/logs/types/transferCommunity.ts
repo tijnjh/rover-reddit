@@ -10,7 +10,7 @@ import { buildBaseData } from "./shared";
 export default function transferCommunity(item: ModlogItem): LogEntryData {
   return {
     icon: swapHorizontal,
-    title: "Transferred Community",
+    title: "Transferred Subreddit",
     by: item.moderator,
     message:
       item.target_community && item.target_person

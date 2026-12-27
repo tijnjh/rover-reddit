@@ -14,7 +14,7 @@ const queries = ["two words; 100% café /?#+=", "literal %20 %2F %25"];
 for (const [type, label] of [
   ["posts", "Posts"],
   ["comments", "Comments"],
-  ["communities", "Communities"],
+  ["communities", "Subreddits"],
 ] as const) {
   for (const query of queries) {
     test(`searching ${type} preserves ${JSON.stringify(query)}`, async ({
@@ -65,7 +65,7 @@ for (const query of queries) {
         await searchbox.press("Enter");
       } else {
         await page
-          .getByText(`Search ${action} on c/test_comm for “${query}”`, {
+          .getByText(`Search ${action} on r/test_comm for “${query}”`, {
             exact: true,
           })
           .click();
@@ -103,7 +103,7 @@ test("searching posts renders results", async ({ api, page }) => {
 test("searching communities renders results", async ({ api, page }) => {
   await page.goto("/search");
   await page.getByRole("searchbox").fill("test");
-  await page.getByText("Communities with “test”").click();
+  await page.getByText("Subreddits with “test”").click();
 
   // Community results render name + subscriber count
   await expect(page.getByText("test_comm").first()).toBeVisible();

@@ -27,7 +27,7 @@ export default function CommunitySearchResults({
           )}
         >
           <IonLabel>
-            Search posts on c/{community} for “{query}”
+            Search posts on r/{community} for “{query}”
           </IonLabel>
         </IonItem>
         <IonItem
@@ -36,7 +36,7 @@ export default function CommunitySearchResults({
           )}
         >
           <IonLabel>
-            Search comments on c/{community} for “{query}”
+            Search comments on r/{community} for “{query}”
           </IonLabel>
         </IonItem>
       </IonList>

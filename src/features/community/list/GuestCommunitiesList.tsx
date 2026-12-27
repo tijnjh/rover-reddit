@@ -99,7 +99,6 @@ export default function GuestCommunitiesList({ actor }: CommunitiesListProps) {
       </IonRefresher>
       <ResolvedCommunitiesList
         communities={communities}
-        actor={actor}
         onListAtTopChange={setIsListAtTop}
       />
     </>

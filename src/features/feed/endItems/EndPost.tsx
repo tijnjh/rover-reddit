@@ -21,7 +21,7 @@ export default function EndPost({
   formatSortDuration,
   renderCustomEmptyContent,
 }: EndPostProps) {
-  const feedName = communityName ? `c/${communityName}` : "this feed";
+  const feedName = communityName ? `r/${communityName}` : "this feed";
 
   function renderError() {
     if (empty) {

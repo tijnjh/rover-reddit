@@ -55,7 +55,7 @@ export default function BanUser({
 
   const text = `Banning ${getHandle(user)} ${
     permanent ? "permanently" : `for ${days} days`
-  } from c/${getHandle(community)}`;
+  } from r/${getHandle(community)}`;
 
   async function submit() {
     presentActionSheet([

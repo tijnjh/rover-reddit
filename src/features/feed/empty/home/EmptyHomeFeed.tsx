@@ -45,7 +45,7 @@ export default function EmptyHomeFeed() {
           right now!
         </p>
         <p>
-          <strong>Follow some communities to get started.</strong> Then,{" "}
+          <strong>Follow some subreddits to get started.</strong> Then,{" "}
           <strong>pull to refresh.</strong> Or browse{" "}
           <IonText color="primary">
             <strong>all posts</strong>
@@ -72,7 +72,7 @@ export default function EmptyHomeFeed() {
           }
         >
           <IonIcon icon={duplicateOutline} slot="start" color="primary" />
-          Starter Community Packs
+          Starter Subreddit Packs
         </IonItem>
       </IonList>
     </MaxWidthContainer>

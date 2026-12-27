@@ -39,8 +39,8 @@ export function inboxModActionTitle(item: ModlogItem): string {
 
     case "mod_ban_from_community":
       return reverted
-        ? `${actor} unbanned you from the community`
-        : `${actor} banned you from the community`;
+        ? `${actor} unbanned you from the subreddit`
+        : `${actor} banned you from the subreddit`;
 
     case "admin_ban":
       return reverted
@@ -58,7 +58,7 @@ export function inboxModActionTitle(item: ModlogItem): string {
         : "An admin added you as an admin";
 
     case "mod_transfer_community":
-      return `${actor} transferred the community to you`;
+      return `${actor} transferred the subreddit to you`;
 
     case "mod_feature_post_community":
       return reverted
@@ -71,7 +71,7 @@ export function inboxModActionTitle(item: ModlogItem): string {
         : "An admin featured your post site-wide";
 
     case "mod_change_community_visibility":
-      return `${actor} changed community visibility`;
+      return `${actor} changed subreddit visibility`;
 
     case "admin_purge_comment":
     case "admin_purge_post":
@@ -109,7 +109,7 @@ function purgeNoun(
     case "admin_purge_post":
       return "your post";
     case "admin_purge_community":
-      return "your community";
+      return "your subreddit";
     case "admin_purge_person":
       return "your account";
   }

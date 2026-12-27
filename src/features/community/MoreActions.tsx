@@ -103,7 +103,7 @@ function MoreActionsWithCommunity({ community }: MoreActionsActionSheetProps) {
           },
         },
         {
-          text: !isBlocked ? "Block Community" : "Unblock Community",
+          text: !isBlocked ? "Block Subreddit" : "Unblock Subreddit",
           role: !isBlocked ? "destructive" : undefined,
           icon: removeCircleOutline,
           handler: () => {

@@ -161,7 +161,7 @@ export default function DefaultMode({
           },
         },
         {
-          text: "Link a community",
+          text: "Link a subreddit",
           icon: peopleOutline,
           handler: () => {
             insertAutocomplete("!");

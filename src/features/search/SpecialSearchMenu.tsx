@@ -19,7 +19,7 @@ export default function SpecialSearchMenu() {
       {!!communitiesCount && (
         <IonItem routerLink="/search/random">
           <IonIcon icon={shuffle} color="primary" slot="start" />
-          <IonLabel className="ion-text-nowrap">Random Community</IonLabel>
+          <IonLabel className="ion-text-nowrap">Random Subreddit</IonLabel>
         </IonItem>
       )}
       <IonItem routerLink="/search/explore">

@@ -1035,7 +1035,7 @@ nativeNavigationTest(
 
     await visibleOutletPages(page)
       .last()
-      .getByRole("button", { name: "Communities" })
+      .getByRole("button", { name: "Subreddits" })
       .click();
     await expectTabContent(page, "posts", "Communities");
     await expect(page.locator('ion-tab-button[tab="posts"]')).toHaveAttribute(

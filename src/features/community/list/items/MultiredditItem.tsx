@@ -46,7 +46,7 @@ export default function MultiredditItem({
       </div>
       <ActionButton
         slot="end"
-        aria-label={`${expanded ? "Hide" : "Show"} communities in ${multireddit.title}`}
+        aria-label={`${expanded ? "Hide" : "Show"} subreddits in ${multireddit.title}`}
         aria-expanded={expanded}
         onClick={(e) => {
           e.stopPropagation();

@@ -56,7 +56,7 @@ export default function TitleSearch({ name, children, ref }: TitleSearchProps) {
           <input
             className={styles.input}
             ref={searchRef}
-            placeholder="Community..."
+            placeholder="Subreddit..."
             onChange={(e) => setSearch(e.target.value || "")}
             onKeyDown={(e) => {
               if (e.key === "Escape" || e.key === "Tab") {

@@ -18,7 +18,7 @@ export default function CommunityAtTop() {
           dispatch(setCommunityAtTop(e.detail.checked));
         }}
       >
-        Show Community at Top
+        Show Subreddit at Top
       </IonToggle>
     </IonItem>
   );

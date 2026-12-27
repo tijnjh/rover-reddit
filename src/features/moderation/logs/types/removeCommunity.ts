@@ -11,7 +11,7 @@ export default function removeCommunity(item: ModlogItem): LogEntryData {
   const removed = !item.modlog.is_revert;
   return {
     icon: removed ? trash : arrowUndoCircle,
-    title: `${removed ? "Removed" : "Restored"} Community`,
+    title: `${removed ? "Removed" : "Restored"} Subreddit`,
     by: item.moderator,
     message: item.target_community
       ? getHandle(item.target_community)

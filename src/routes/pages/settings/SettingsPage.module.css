@@ -13,7 +13,7 @@
     transform: scale(var(--sv-scale));
   }
 
-  border-radius: 50%;
+  border-radius: 7px;
   background-color: var(--sv-color);
   color: white;
 }

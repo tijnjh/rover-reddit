@@ -71,7 +71,7 @@ export default function CommentExpander({
 
     if (response.data.length === 0) {
       presentToast({
-        message: `Uh-oh. Looks like Lemmy returned 0 comments, but there's actually ${missing}`,
+        message: `Uh-oh. Looks like Reddit returned 0 comments, but there's actually ${missing}`,
         color: "danger",
       });
       return;

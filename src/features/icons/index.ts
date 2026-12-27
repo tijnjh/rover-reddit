@@ -22,3 +22,7 @@ export { default as alphabeticalAsc } from "./svg/alphabeticalAsc.svg";
 export { default as alphabeticalDesc } from "./svg/alphabeticalDesc.svg";
 export { default as pip } from "./svg/pip.svg";
 export { default as airplay } from "./svg/airplay.svg";
+export { default as tabPosts } from "./svg/tabPosts.svg";
+export { default as allPosts } from "./svg/allPosts.svg";
+export { default as ellipsisCircles } from "./svg/ellipsisCircles.svg";
+export { default as textSize } from "./svg/textSize.svg";

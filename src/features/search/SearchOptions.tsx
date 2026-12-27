@@ -68,7 +68,7 @@ export default function SearchOptions({ search }: SearchOptionsProps) {
         <IonItem routerLink={buildSearchCommunitiesLink(search)}>
           <IonIcon icon={searchOutline} color="primary" slot="start" />
           <IonLabel className="ion-text-nowrap">
-            Communities with “{search}”
+            Subreddits with “{search}”
           </IonLabel>
         </IonItem>
 
