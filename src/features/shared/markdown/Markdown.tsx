@@ -15,6 +15,7 @@ import Table from "./components/Table";
 import customRemarkGfm from "./customRemarkGfm";
 import LinkInterceptor from "./LinkInterceptor";
 import MarkdownImg from "./MarkdownImg";
+import remarkRedditImages from "./remarkRedditImages";
 
 import styles from "./Markdown.module.css";
 
@@ -101,6 +102,7 @@ export default function Markdown({
           superSub,
           [customRemarkGfm, { connectedInstance }],
           spoiler,
+          remarkRedditImages,
         ]}
         rehypePlugins={[[rehypeHighlight, { detect: true }]]}
       />

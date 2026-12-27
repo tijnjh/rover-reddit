@@ -9,6 +9,7 @@ import {
   PostView,
 } from "threadiverse";
 
+import { rememberEmbeddedMedia } from "./embeddedMedia";
 import { remember, toNumericId } from "./ids";
 import {
   RedditComment,
@@ -191,6 +192,7 @@ function media(link: RedditLink): {
 export function post(link: RedditLink): Post {
   const id = toNumericId(link.id);
   remember("post", id, link.id);
+  rememberEmbeddedMedia(link.media_metadata);
 
   const { extraBody, ...urls } = media(link);
   const body = [convertMarkdown(link.selftext || ""), extraBody]
@@ -262,6 +264,7 @@ export function comment(
 ): Comment {
   const id = toNumericId(data.id);
   remember("comment", id, `${data.link_id.slice(3)}:${path}`);
+  rememberEmbeddedMedia(data.media_metadata);
 
   return {
     id,

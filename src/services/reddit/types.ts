@@ -48,10 +48,7 @@ export interface RedditLink {
   post_hint?: string;
   is_gallery?: boolean;
   gallery_data?: { items: { media_id: string; caption?: string }[] };
-  media_metadata?: Record<
-    string,
-    { s?: { u?: string; gif?: string; mp4?: string } }
-  >;
+  media_metadata?: RedditMediaMetadata | null;
   preview?: { images: { source: RedditImage }[] };
   media?: { reddit_video?: { fallback_url: string; hls_url?: string } } | null;
 }
@@ -63,6 +60,11 @@ export interface RedditMulti {
   path: string;
   subreddits: { name: string }[];
 }
+
+export type RedditMediaMetadata = Record<
+  string,
+  { s?: { u?: string; gif?: string; mp4?: string } }
+>;
 
 export interface RedditComment {
   id: string;
@@ -79,6 +81,7 @@ export interface RedditComment {
   over_18?: boolean;
   num_comments?: number;
   body: string;
+  media_metadata?: RedditMediaMetadata | null;
   created_utc: number;
   edited: number | false;
   ups: number;

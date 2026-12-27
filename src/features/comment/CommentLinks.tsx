@@ -10,6 +10,7 @@ import { CONTINUE, EXIT, SKIP, visit } from "unist-util-visit";
 
 import CommentLink from "#/features/post/link/CommentLink";
 import customRemarkGfm from "#/features/shared/markdown/customRemarkGfm";
+import remarkRedditImages from "#/features/shared/markdown/remarkRedditImages";
 import { parseUrl } from "#/helpers/url";
 import { buildBaseClientUrl } from "#/services/client";
 import { useAppSelector } from "#/store";
@@ -42,7 +43,8 @@ export default function CommentLinks({ markdown }: CommentLinksProps) {
       .use(remarkParse)
       .use(superSub) // needed for subscript links, e.g. ~https://google.com~ to prevent link ending in ~
       .use(customRemarkGfm, { connectedInstance })
-      .use(spoiler);
+      .use(spoiler)
+      .use(remarkRedditImages);
 
     const mdastTree = processor.parse(markdown);
     processor.runSync(mdastTree, markdown);
