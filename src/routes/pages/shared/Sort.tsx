@@ -47,6 +47,8 @@ import { OPTIMISTIC_MODE, useMode } from "#/helpers/threadiverse";
 import useGetAppScrollable from "#/helpers/useGetAppScrollable";
 import { VgerCommunitySortType } from "#/routes/pages/search/results/CommunitySort";
 
+import styles from "./Sort.module.css";
+
 export type SortOptionsByMode<S> = Record<ThreadiverseMode, SortOptions<S>>;
 
 export type SortOptions<S> = readonly (ChildrenSortOption<S, S> | S)[];
@@ -116,7 +118,11 @@ export default function buildSort<S extends AnyVgerSort>(
 
     return (
       <IonButton aria-label="Change sort" onClick={() => sort && present(sort)}>
-        <IonIcon icon={sortIcon ?? helpCircleOutline} slot="icon-only" />
+        <IonIcon
+          className={sort === "Live" ? styles.live : undefined}
+          icon={sortIcon ?? helpCircleOutline}
+          slot="icon-only"
+        />
       </IonButton>
     );
   }
