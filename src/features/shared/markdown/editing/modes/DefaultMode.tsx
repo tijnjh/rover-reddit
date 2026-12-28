@@ -25,7 +25,6 @@ import {
   listUnordered,
   quote,
   strikethrough,
-  subscript,
   superscript,
 } from "#/features/icons";
 import { unfurlRedirectServiceIfNeeded } from "#/features/resolve/resolveSlice";
@@ -105,13 +104,6 @@ export default function DefaultMode({
           icon: superscript,
           handler: () => {
             insertInline("^superscript^", 12, 11);
-          },
-        },
-        {
-          text: "Subscript",
-          icon: subscript,
-          handler: () => {
-            insertInline("~subscript~", 10, 9);
           },
         },
         {

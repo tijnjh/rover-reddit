@@ -33,6 +33,7 @@ import {
   person,
   personView,
   postView,
+  toRedditMarkdown,
 } from "./convert";
 import { RedditError } from "./errors";
 import { getFilters, toggleFiltered, updateFilters } from "./filters";
@@ -467,7 +468,7 @@ export default class RedditClient extends BaseClient {
         title: payload.name,
         kind: payload.url ? "link" : "self",
         url: payload.url,
-        text: payload.url ? undefined : (payload.body ?? ""),
+        text: payload.url ? undefined : toRedditMarkdown(payload.body ?? ""),
         nsfw: payload.nsfw,
       },
     );
@@ -484,7 +485,7 @@ export default class RedditClient extends BaseClient {
       await this.http.post("/api/editusertext", {
         api_type: "json",
         thing_id,
-        text: payload.body,
+        text: toRedditMarkdown(payload.body),
       });
     if (payload.nsfw !== undefined)
       await this.http.post(payload.nsfw ? "/api/marknsfw" : "/api/unmarknsfw", {
@@ -692,7 +693,7 @@ export default class RedditClient extends BaseClient {
       thing_id: payload.parent_id
         ? `t1_${this.commentId36(payload.parent_id)}`
         : `t3_${postId}`,
-      text: payload.content,
+      text: toRedditMarkdown(payload.content),
     });
 
     const created = response.json.data.things[0]!.data;
@@ -709,7 +710,7 @@ export default class RedditClient extends BaseClient {
   }
 
   async editComment(payload: { comment_id: number; content?: string }) {
-    const text = payload.content ?? "";
+    const text = toRedditMarkdown(payload.content ?? "");
     const thing_id = `t1_${this.commentId36(payload.comment_id)}`;
     await this.act("/api/editusertext", {
       api_type: "json",
@@ -1202,7 +1203,7 @@ export default class RedditClient extends BaseClient {
       api_type: "json",
       to,
       subject: "Message from Rover",
-      text: payload.content,
+      text: toRedditMarkdown(payload.content),
     });
 
     const me = person(this.me(), undefined);

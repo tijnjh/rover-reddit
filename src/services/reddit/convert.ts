@@ -37,9 +37,46 @@ export function convertMarkdown(markdown: string): string {
       // spoilers: >!hidden!<
       .replace(/>!\s?(.+?)\s?!</g, "\n::: spoiler Spoiler\n$1\n:::\n")
       // superscript: ^(some words) and ^word
-      .replace(/\^\(([^)\n]+)\)/g, (_, text: string) => `^${text}^`)
-      .replace(/(^|[^[\\^])\^([^\s^()]+)(?!\^)/g, "$1^$2^")
+      .replace(
+        /\^\(([^)\n]+)\)|(^|[^[\\^])\^([^\s^()]+)(?!\^)/g,
+        (_, group?: string, before?: string, word?: string) =>
+          group ? `^${group}^` : `${before}^${word}^`,
+      )
       .replaceAll("&#x200B;", "")
+  );
+}
+
+/**
+ * The reverse of `convertMarkdown`, for text written or edited in Rover. The
+ * editor's toolbar and existing comments both use Lemmy's syntax.
+ */
+export function toRedditMarkdown(markdown: string): string {
+  return (
+    markdown
+      // Leave code alone
+      .split(/(```[\s\S]*?(?:```|$)|`[^`\n]+`)/)
+      .map((part, index) => (index % 2 ? part : syntaxToReddit(part)))
+      .join("")
+  );
+}
+
+function syntaxToReddit(markdown: string) {
+  // convertMarkdown puts one newline on both sides of a spoiler
+  const unwrap = (newlines: string) => (newlines.length > 1 ? newlines : "");
+
+  return (
+    markdown
+      .replace(
+        /(\n*)::: ?spoiler[^\n]*\n([\s\S]*?)\n:::(\n*)/g,
+        (_, before: string, hidden: string, after: string) =>
+          // Reddit's spoilers can't span paragraphs
+          `${unwrap(before)}${hidden
+            .split(/\n{2,}/)
+            .map((paragraph) => `>!${paragraph.trim()}!<`)
+            .join("\n\n")}${unwrap(after)}`,
+      )
+      // ^some words^, but not x^2 + y^2
+      .replace(/\^([^\s^()](?:[^^\n]*[^\s^])?)\^(?![\w(])/g, "^($1)")
   );
 }
 
