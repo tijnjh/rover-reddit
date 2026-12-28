@@ -72,7 +72,9 @@ export function createHttp(username: string | undefined): Http {
         await readReason(response),
       );
 
-    const json = await response.json();
+    // Successful voting, hiding and saving can return an empty response.
+    const body = await response.text();
+    const json = body.trim() ? JSON.parse(body) : undefined;
 
     // api_type=json endpoints report failures with a 200
     const error = json?.json?.errors?.[0];
