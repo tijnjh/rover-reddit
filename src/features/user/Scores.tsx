@@ -16,15 +16,16 @@ export default function Scores({ aggregates, accountCreated }: ScoreProps) {
 
   const creationDate = new Date(accountCreated);
 
+  // RedditClient puts karma in the count fields
   const posts = aggregates.post_count;
   const comments = aggregates.comment_count;
   const total = posts + comments;
 
   const showScoreAlert = async (focus: "post" | "comment") => {
-    const postPointsLine = `${posts.toLocaleString()} Posts`;
-    const commentPointsLine = `${comments.toLocaleString()} Comments`;
+    const postPointsLine = `${posts.toLocaleString()} Post Karma`;
+    const commentPointsLine = `${comments.toLocaleString()} Comment Karma`;
 
-    const totalScoreLine = `${total.toLocaleString()} Total Submissions`;
+    const totalScoreLine = `${total.toLocaleString()} Total Karma`;
 
     const header = focus === "post" ? postPointsLine : commentPointsLine;
 
@@ -51,7 +52,7 @@ export default function Scores({ aggregates, accountCreated }: ScoreProps) {
           }}
         >
           {formatNumber(aggregates.comment_count)}
-          <aside>Comment count</aside>
+          <aside>Comment Karma</aside>
         </div>
         <div
           className={styles.score}
@@ -60,7 +61,7 @@ export default function Scores({ aggregates, accountCreated }: ScoreProps) {
           }}
         >
           {formatNumber(aggregates.post_count)}
-          <aside>Post count</aside>
+          <aside>Post Karma</aside>
         </div>
         <div
           className={styles.score}
@@ -73,7 +74,7 @@ export default function Scores({ aggregates, accountCreated }: ScoreProps) {
           }}
         >
           <Ago as="short" date={accountCreated} />
-          <aside>Account age</aside>
+          <aside>Account Age</aside>
         </div>
       </div>
     </>
