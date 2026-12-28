@@ -9,7 +9,7 @@ import {
 } from "ionicons/icons";
 import { ReactNode, useMemo } from "react";
 
-import { ObjectType } from "#/features/shared/useLemmyUrlHandler";
+import { ObjectType } from "#/features/shared/useRedditUrlHandler";
 import type { determineTypeFromUrl } from "#/helpers/url";
 
 import styles from "./LinkPreview.module.css";

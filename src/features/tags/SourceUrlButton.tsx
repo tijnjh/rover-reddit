@@ -1,9 +1,9 @@
 import { IonButton, IonIcon } from "@ionic/react";
 import { albumsOutline, chatboxOutline } from "ionicons/icons";
 
-import useLemmyUrlHandler, {
+import useRedditUrlHandler, {
   ObjectType,
-} from "#/features/shared/useLemmyUrlHandler";
+} from "#/features/shared/useRedditUrlHandler";
 import { openInBrowser } from "#/helpers/browser";
 import { getPlatform } from "#/helpers/device";
 
@@ -19,8 +19,7 @@ export default function SourceUrlButton({
   dismiss,
   ...rest
 }: SourceUrlButtonProps) {
-  const { redirectToLemmyObjectIfNeeded, determineObjectTypeFromUrl } =
-    useLemmyUrlHandler();
+  const { openRedditLink, determineObjectTypeFromUrl } = useRedditUrlHandler();
 
   if (!sourceUrl) return;
 
@@ -44,7 +43,7 @@ export default function SourceUrlButton({
         // target="_blank" is a no-op in the Tauri webview
         if (getPlatform() === "tauri") e.preventDefault();
 
-        const result = await redirectToLemmyObjectIfNeeded(sourceUrl, e);
+        const result = await openRedditLink(sourceUrl, e);
 
         if (result !== "success") {
           if (getPlatform() === "tauri") openInBrowser(sourceUrl);

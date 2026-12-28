@@ -72,7 +72,6 @@ export default function CrosspostContainer({
     <LinkInterceptor
       el={el}
       href={url}
-      forceResolveObject
       onClick={handleLinkClick}
       className={`cross-post ${hasBeenRead ? "read" : ""} ${className}`}
       draggable="false"

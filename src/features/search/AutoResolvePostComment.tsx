@@ -20,25 +20,23 @@ export default function AutoResolvePostComment({
   const dispatch = useAppDispatch();
   const [url] = useDebouncedValue(userInputUrl, 500);
   const object = useAppSelector((state) => state.resolve.objectByUrl[url]);
-  const [error, setError] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string>();
 
   useEffect(() => {
-    (async () => {
-      const _url = url;
-      setError(false);
+    if (object || !url || failedUrl === url) return;
+    const controller = new AbortController();
+    dispatch(resolveObject(url, controller.signal)).catch(() => {
+      if (!controller.signal.aborted) setFailedUrl(url);
+    });
+    return () => controller.abort();
+  }, [url, dispatch, object, failedUrl]);
 
-      try {
-        await dispatch(resolveObject(url));
-      } catch (error) {
-        if (_url === url) setError(true);
-        throw error;
-      }
-
-      if (_url === url) setError(false);
-    })();
-  }, [url, dispatch]);
-
-  if (object === "couldnt_find_object" || error) return null;
+  if (
+    object === "couldnt_find_object" ||
+    failedUrl === url ||
+    url !== userInputUrl
+  )
+    return null;
   if (!object) return <CenteredSpinner className={styles.spinner} />;
 
   if (object.post)

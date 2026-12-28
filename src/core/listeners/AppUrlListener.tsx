@@ -1,13 +1,13 @@
 import { App } from "@capacitor/app";
 import { useEffect, useEffectEvent, useRef } from "react";
 
-import useLemmyUrlHandler from "#/features/shared/useLemmyUrlHandler";
+import useRedditUrlHandler from "#/features/shared/useRedditUrlHandler";
 import { deepLinkFailed } from "#/helpers/toastMessages";
 import useAppToast from "#/helpers/useAppToast";
 import { useAppSelector } from "#/store";
 
 export default function AppUrlListener() {
-  const { redirectToLemmyObjectIfNeeded } = useLemmyUrlHandler();
+  const { openRedditLink } = useRedditUrlHandler();
   const knownInstances = useAppSelector(
     (state) => state.instances.knownInstances,
   );
@@ -34,7 +34,7 @@ export default function AppUrlListener() {
     let result;
 
     try {
-      result = await redirectToLemmyObjectIfNeeded(url);
+      result = await openRedditLink(url);
     } catch (error) {
       presentToast(deepLinkFailed);
       throw error;

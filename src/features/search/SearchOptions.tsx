@@ -8,7 +8,7 @@ import {
 } from "ionicons/icons";
 import { useMemo } from "react";
 
-import useLemmyUrlHandler from "#/features/shared/useLemmyUrlHandler";
+import useRedditUrlHandler from "#/features/shared/useRedditUrlHandler";
 import {
   buildSearchCommentsLink,
   buildSearchCommunitiesLink,
@@ -25,8 +25,7 @@ interface SearchOptionsProps {
 
 export default function SearchOptions({ search }: SearchOptionsProps) {
   const buildGeneralBrowseLink = useBuildGeneralBrowseLink();
-  const { determineObjectTypeFromUrl, redirectToLemmyObjectIfNeeded } =
-    useLemmyUrlHandler();
+  const { determineObjectTypeFromUrl, openRedditLink } = useRedditUrlHandler();
 
   const sanitizedUserURI = search
     .replace(/\/|#|\?|\\|%/g, "")
@@ -43,11 +42,7 @@ export default function SearchOptions({ search }: SearchOptionsProps) {
     <>
       <IonList inset color="primary">
         {type && !autoResolveType && (
-          <IonItem
-            onClick={(e) => redirectToLemmyObjectIfNeeded(search, e)}
-            detail
-            button
-          >
+          <IonItem onClick={(e) => openRedditLink(search, e)} detail button>
             <IonIcon icon={arrowForward} color="primary" slot="start" />
             <IonLabel>Visit {type}</IonLabel>
           </IonItem>

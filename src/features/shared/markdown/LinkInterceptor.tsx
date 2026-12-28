@@ -5,30 +5,23 @@ import { buildBaseClientUrl } from "#/services/client";
 import { useAppSelector } from "#/store";
 
 import InAppExternalLink, { AdditionalLinkProps } from "../InAppExternalLink";
-import useLemmyUrlHandler from "../useLemmyUrlHandler";
+import useRedditUrlHandler from "../useRedditUrlHandler";
 
 import styles from "./LinkInterceptor.module.css";
 
 type LinkInterceptorUnstyledProps = React.JSX.IntrinsicElements["a"] & {
   el?: "div";
-
-  /**
-   * If we know the link is from Lemmy, force it to be resolved.
-   * This helps on new instances that aren't fully federated.
-   */
-  forceResolveObject?: boolean;
 } & AdditionalLinkProps;
 
 export default function LinkInterceptor({
   onClick: _onClick,
   onClickCompleted,
-  forceResolveObject,
   ...props
 }: LinkInterceptorUnstyledProps) {
   const connectedInstanceUrl = useAppSelector((state) =>
     buildBaseClientUrl(state.auth.connectedInstance),
   );
-  const { redirectToLemmyObjectIfNeeded } = useLemmyUrlHandler();
+  const { openRedditLink } = useRedditUrlHandler();
 
   const absoluteHref = (() => {
     if (!props.href) return;
@@ -47,7 +40,7 @@ export default function LinkInterceptor({
     if (e.metaKey || e.ctrlKey) return;
     if (e.defaultPrevented) return;
 
-    redirectToLemmyObjectIfNeeded(props.href, e, forceResolveObject);
+    openRedditLink(props.href, e);
   }
 
   // Sometimes markdown thinks things are URLs that aren't URLs

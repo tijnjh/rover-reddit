@@ -23,3 +23,24 @@ it("renders a subscript link with the correct href", () => {
   // Assert that the link has the correct href
   expect(linkElement.getAttribute("href")).toBe(link);
 });
+
+it("links Reddit mentions without nesting links or rewriting code", () => {
+  render(
+    <Provider store={store}>
+      <Markdown id="mentions">
+        {
+          "Try r/space, /r/Astronomy and u/some-user. `r/code` [r/label](https://example.com)"
+        }
+      </Markdown>
+    </Provider>,
+  );
+  for (const name of ["r/space", "/r/Astronomy", "u/some-user"]) {
+    expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(
+      `https://reddit.com/${name.replace(/^\//, "")}`,
+    );
+  }
+  expect(screen.queryByRole("link", { name: "r/code" })).toBeNull();
+  expect(
+    screen.getByRole("link", { name: "r/label" }).getAttribute("href"),
+  ).toBe("https://example.com/");
+});

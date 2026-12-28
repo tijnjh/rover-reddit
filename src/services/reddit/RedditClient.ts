@@ -34,6 +34,7 @@ import {
 } from "./convert";
 import { createHttp, Http, Params } from "./http";
 import { recall, remember, toId36, toNumericId } from "./ids";
+import { parseRedditLink } from "./links";
 import {
   CommentThing,
   Listing,
@@ -828,24 +829,29 @@ export default class RedditClient extends BaseClient {
   }
 
   async resolveObject(payload: { q: string }) {
-    const url = new URL(payload.q, `https://${REDDIT_INSTANCE}`);
-    const [, type, name, section, postId, , commentId] =
-      url.pathname.split("/");
-
-    if (type === "r" && section === "comments" && commentId)
-      return {
-        comment: await this.fetchComment(toNumericId(commentId), commentId),
-      };
-    if (type === "r" && section === "comments" && postId)
-      return { post: await this.fetchLink(toNumericId(postId)) };
-    if (type === "r" && name)
-      return {
-        community: (await this.getCommunity({ name })).community_view,
-      };
-    if ((type === "u" || type === "user") && name)
-      return { person: await this.fetchUser(name) };
-
-    throw new UnsupportedError("Not a Reddit link");
+    const target = parseRedditLink(payload.q);
+    switch (target?.type) {
+      case "post":
+        return {
+          post: await this.fetchLink(toNumericId(target.postId)),
+        };
+      case "comment":
+        return {
+          comment: await this.fetchComment(
+            toNumericId(target.commentId),
+            target.commentId,
+          ),
+        };
+      case "community":
+        return {
+          community: (await this.getCommunity({ name: target.name }))
+            .community_view,
+        };
+      case "user":
+        return { person: await this.fetchUser(target.name) };
+      default:
+        throw new UnsupportedError("Not a Reddit link");
+    }
   }
 
   async getSiteMetadata() {

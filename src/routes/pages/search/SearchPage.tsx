@@ -5,7 +5,7 @@ import EmptySearch from "#/features/search/EmptySearch";
 import SearchOptions from "#/features/search/SearchOptions";
 import AppContent from "#/features/shared/AppContent";
 import AppHeader from "#/features/shared/AppHeader";
-import useLemmyUrlHandler from "#/features/shared/useLemmyUrlHandler";
+import useRedditUrlHandler from "#/features/shared/useRedditUrlHandler";
 import { buildSearchPostsLink } from "#/helpers/appLinkBuilder";
 import { AppPage } from "#/helpers/AppPage";
 import { findCurrentPage } from "#/helpers/ionic";
@@ -25,7 +25,7 @@ export const focusSearchBar = () =>
 export default function SearchPage() {
   const [search, setSearch] = useState("");
   const router = useOptimizedIonRouter();
-  const { redirectToLemmyObjectIfNeeded } = useLemmyUrlHandler();
+  const { openRedditLink } = useRedditUrlHandler();
   const searchBarRef = createRef<HTMLIonSearchbarElement>();
 
   return (
@@ -40,14 +40,13 @@ export default function SearchPage() {
 
               const potentialUrl = search.trim();
 
-              const redirectResult =
-                await redirectToLemmyObjectIfNeeded(potentialUrl);
+              const redirectResult = await openRedditLink(potentialUrl);
 
-              if (redirectResult === "success") return;
+              if (redirectResult !== "not-found") return;
 
               const el = await searchBarRef.current?.getInputElement();
               el?.blur();
-              router.push(buildSearchPostsLink(search));
+              router.push(buildSearchPostsLink(potentialUrl));
             }}
           >
             <IonSearchbar
@@ -65,7 +64,11 @@ export default function SearchPage() {
         </IonToolbar>
       </AppHeader>
       <AppContent scrollY color="light-bg">
-        {!search ? <EmptySearch /> : <SearchOptions search={search} />}
+        {!search.trim() ? (
+          <EmptySearch />
+        ) : (
+          <SearchOptions search={search.trim()} />
+        )}
       </AppContent>
     </AppPage>
   );

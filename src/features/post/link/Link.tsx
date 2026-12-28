@@ -7,7 +7,7 @@ import CachedImg from "#/features/media/CachedImg";
 import LinkInterceptor from "#/features/shared/markdown/LinkInterceptor";
 import PostTitleMarkdown from "#/features/shared/markdown/PostTitleMarkdown";
 import Url from "#/features/shared/Url";
-import useLemmyUrlHandler from "#/features/shared/useLemmyUrlHandler";
+import useRedditUrlHandler from "#/features/shared/useRedditUrlHandler";
 import { cx } from "#/helpers/css";
 import { preventOnClickNavigationBug } from "#/helpers/ionic";
 import {
@@ -59,7 +59,7 @@ export default function Link({
   commentType,
 }: EmbedProps) {
   const dispatch = useAppDispatch();
-  const { determineObjectTypeFromUrl } = useLemmyUrlHandler();
+  const { determineObjectTypeFromUrl } = useRedditUrlHandler();
   const thumbnailinatorEnabled = useAppSelector(
     (state) => state.settings.general.thumbnailinatorEnabled,
   );

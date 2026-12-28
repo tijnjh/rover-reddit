@@ -16,6 +16,7 @@ import customRemarkGfm from "./customRemarkGfm";
 import LinkInterceptor from "./LinkInterceptor";
 import MarkdownImg from "./MarkdownImg";
 import remarkRedditImages from "./remarkRedditImages";
+import remarkRedditMentions from "./remarkRedditMentions";
 
 import styles from "./Markdown.module.css";
 
@@ -103,6 +104,7 @@ export default function Markdown({
           [customRemarkGfm, { connectedInstance }],
           spoiler,
           remarkRedditImages,
+          remarkRedditMentions,
         ]}
         rehypePlugins={[[rehypeHighlight, { detect: true }]]}
       />

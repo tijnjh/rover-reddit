@@ -71,11 +71,11 @@ export default function useAppNavigation() {
     );
   }
 
-  function navigateToComment(comment: CommentView) {
+  function navigateToComment(comment: CommentView, context?: number) {
     const path = buildGeneralBrowseLink(
       `/c/${getHandle(comment.community)}/comments/${comment.post.id}/${
         comment.comment.path
-      }`,
+      }${context == null ? "" : `?context=${context}`}`,
     );
 
     if (isTwoColumnLayout && !isSecondColumn) {
