@@ -27,6 +27,7 @@ export default function Report({
   const [item, setItem] = useState<ReportableItem | undefined>();
   const [reportOptionsOpen, setReportOptionsOpen] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
+  const [rules, setRules] = useState<string[]>([]);
   const client = useClient();
 
   const type = (() => {
@@ -41,11 +42,25 @@ export default function Report({
     ref,
     () => ({
       present: (item: ReportableItem) => {
-        setItem(item);
-        setReportOptionsOpen(true);
+        (async () => {
+          setItem(item);
+
+          try {
+            setRules(
+              "community" in item
+                ? await client.getRules(item.community.name)
+                : [],
+            );
+          } catch (error) {
+            console.error("Couldn't load subreddit rules", error);
+            setRules([]);
+          }
+
+          setReportOptionsOpen(true);
+        })();
       },
     }),
-    [],
+    [client],
   );
 
   async function submitReport(reason: string) {
@@ -117,10 +132,9 @@ export default function Report({
         }}
         header={`Report ${type}`}
         buttons={[
-          {
-            text: "Breaks Subreddit Rules",
-            data: "Breaks Subreddit Rules",
-          },
+          ...(rules.length ? rules : ["Breaks Subreddit Rules"]).map(
+            (rule) => ({ text: rule, data: rule }),
+          ),
           {
             text: "Spam or Abuse",
             data: "Spam or Abuse",

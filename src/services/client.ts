@@ -32,6 +32,7 @@ export type Client = ThreadiverseClient &
     | "createPost"
     | "editPost"
     | "getLinkFlairs"
+    | "getRules"
     | "listPersonHidden"
     | "moreReplies"
     | "setPostsHidden"

@@ -188,6 +188,10 @@ export interface RedditFlairTemplate {
   text: string;
 }
 
+export interface RedditRules {
+  rules: { short_name: string; violation_reason?: string }[];
+}
+
 interface RedditUploadForm {
   fields: { name: string; value: string }[];
 }

@@ -50,6 +50,7 @@ import {
   RedditLink,
   RedditMessage,
   RedditMulti,
+  RedditRules,
   RedditSubreddit,
   RedditUploadLease,
   RedditUser,
@@ -553,6 +554,13 @@ export default class RedditClient extends BaseClient {
       if (error instanceof RedditError && error.status === 403) return [];
       throw error;
     }
+  }
+
+  async getRules(communityName: string): Promise<string[]> {
+    const { rules } = await this.http.get<RedditRules>(
+      `/r/${communityName}/about/rules`,
+    );
+    return rules.map((rule) => rule.violation_reason || rule.short_name);
   }
 
   async uploadImage({ image }: { image: File }) {

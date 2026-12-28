@@ -76,3 +76,19 @@ test("uploads a photo and finds the resulting post", async ({
     url: "https://reddit-uploaded-media.s3-accelerate.amazonaws.com/rte_images/k1",
   });
 });
+
+test("offers the subreddit's rules when reporting", async ({
+  page,
+  reddit,
+}) => {
+  reddit.routes.set("/r/Astronomy/about/rules", () => ({
+    rules: [{ short_name: "1", violation_reason: "Off topic" }],
+  }));
+  await page.goto(community);
+  await expect(page.getByText("Observing the night sky")).toBeVisible();
+  await page.getByRole("button", { name: "More options" }).first().click();
+  await page.getByRole("button", { name: "Report" }).click();
+  const report = page.waitForRequest((r) => r.url().includes("/api/report?"));
+  await page.getByRole("button", { name: "Off topic" }).click();
+  expect((await report).postData()).toContain("reason=Off+topic");
+});
