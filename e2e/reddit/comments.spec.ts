@@ -96,3 +96,26 @@ test("keeps discussions available after the author deletes their account", async
   await page.goto(post);
   await expect(page.getByText("Take binoculars too.")).toBeVisible();
 });
+
+test("Live adds comments and stops refreshing when another sort is selected", async ({
+  page,
+  reddit,
+}) => {
+  await page.clock.install();
+  reddit.posts[0]!.data.suggested_sort = "live";
+  await page.goto(post);
+  await expect(page.getByText("Take binoculars too.")).toBeVisible();
+  reddit.comments.unshift(reply("c8", "The stars are coming out!"));
+  await page.clock.fastForward(11000);
+  await expect(page.getByText("The stars are coming out!")).toBeVisible();
+  await expect(page.getByText("Take binoculars too.")).toBeVisible();
+  await page.getByRole("button", { name: "Change sort" }).click();
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  await expect
+    .poll(() => reddit.requests.some((r) => r.url().includes("sort=new")))
+    .toBe(true);
+  await page.clock.fastForward(21000);
+  expect(
+    reddit.requests.filter((r) => r.url().includes("sort=live")),
+  ).toHaveLength(2);
+});

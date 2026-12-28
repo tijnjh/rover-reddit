@@ -245,11 +245,13 @@ export default function Comments({
   }, [commentPath, filteredComments, threadCommentId]);
 
   const fetchComments = useCallback(
-    async (refresh = false) => {
+    async (refresh = false, live = false) => {
       if (!ready || loadingRef.current) return;
 
-      if (refresh) finishedPagingRef.current = false;
-      else if (finishedPagingRef.current) return;
+      if (!live) {
+        if (refresh) finishedPagingRef.current = false;
+        else if (finishedPagingRef.current) return;
+      }
 
       let response;
 
@@ -275,7 +277,7 @@ export default function Comments({
           { signal },
         );
       } catch {
-        if (signal.aborted) return;
+        if (signal.aborted || live) return;
         presentToast({
           message: "Problem fetching comments. Please try again.",
           color: "danger",
@@ -301,6 +303,21 @@ export default function Comments({
         !currentPage
       ) {
         dispatch(setPostRead(postId, response.threadPost.comments));
+      }
+
+      if (live) {
+        // Keep loaded pages and expanded branches, while inserting incoming
+        // comments in Reddit's order without discarding local replies.
+        const incoming = response.data;
+        setComments((current) => {
+          const additions = differenceBy(
+            incoming,
+            current,
+            (c) => c.comment.id,
+          );
+          return additions.length ? [...additions, ...current] : current;
+        });
+        return;
       }
 
       const existingComments = refresh ? [] : comments;
@@ -369,6 +386,21 @@ export default function Comments({
       loadingRef.current = false;
     };
   }, [sort, commentPath, postId, client, threadCommentId, ready, maxDepth]);
+
+  useEffect(() => {
+    if (sort !== "Live" || !isListAtTop || loadFailed) return;
+    const timer = window.setInterval(() => {
+      const container = scrollViewContainerRef.current;
+      if (
+        document.hidden ||
+        !container?.getClientRects().length ||
+        container.closest(".ion-page-hidden, .ion-hide, [aria-hidden=true]")
+      )
+        return;
+      fetchCommentsEvent(true, true);
+    }, 10000);
+    return () => window.clearInterval(timer);
+  }, [sort, isListAtTop, loadFailed]);
 
   const prependComments = useCallback(
     async (comments: CommentView[]) => {
