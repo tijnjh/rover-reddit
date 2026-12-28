@@ -89,6 +89,7 @@ export const OCommentThreadCollapse = {
   Never: "never",
   RootOnly: "root_only",
   All: "all",
+  RememberCommunity: "remember_community",
 } as const;
 
 export type CommentThreadCollapse =

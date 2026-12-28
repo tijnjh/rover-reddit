@@ -18,11 +18,12 @@ import FeedLoadMoreFailed from "#/features/feed/endItems/FeedLoadMoreFailed";
 import { useFeedSortParams } from "#/features/feed/sort/useFeedSort";
 import { useRangeChange } from "#/features/feed/useRangeChange";
 import { getPost, setPostRead } from "#/features/post/postSlice";
-import { defaultCommentDepthSelector } from "#/features/settings/settingsSlice";
+import { collapsesChildComments } from "#/features/settings/settingsSlice";
 import { scrollIntoView, useScrollIntoViewWorkaround } from "#/helpers/dom";
 import {
   buildCommentsTreeWithMissing,
   getDepthFromCommentPath,
+  MAX_DEFAULT_COMMENT_DEPTH,
 } from "#/helpers/lemmy";
 import useAppToast from "#/helpers/useAppToast";
 import useClient from "#/helpers/useClient";
@@ -96,7 +97,9 @@ export default function Comments({
   const client = useClient();
   const [isListAtTop, setIsListAtTop] = useState<boolean>(true);
   const presentToast = useAppToast();
-  const defaultCommentDepth = useAppSelector(defaultCommentDepthSelector);
+  const collapseChildren = useAppSelector((state) =>
+    collapsesChildComments(state, post.community.name),
+  );
 
   const scrollViewContainerRef = useRef<HTMLDivElement>(null);
   const virtuaRef = useRef<VListHandle>(null);
@@ -170,7 +173,7 @@ export default function Comments({
 
     if (threadCommentId) return MAX_COMMENT_DEPTH + 1;
 
-    return defaultCommentDepth;
+    return collapseChildren ? 1 : MAX_DEFAULT_COMMENT_DEPTH;
   })();
 
   // A permalink from a profile or the inbox knows at most one parent.

@@ -32,6 +32,7 @@ export interface GlobalSettingValueTypes {
   blur_nsfw: types.PostBlurNsfwType;
   collapse_auto_moderator: boolean;
   collapse_comment_threads: types.CommentThreadCollapse;
+  collapsed_communities: string[];
   comments_theme: types.CommentsThemeType;
   community_at_top: boolean;
   compact_show_self_post_thumbnails: boolean;
@@ -126,6 +127,7 @@ export const ALL_GLOBAL_SETTINGS = arrayOfAll<keyof GlobalSettingValueTypes>()([
   "blur_nsfw",
   "collapse_auto_moderator",
   "collapse_comment_threads",
+  "collapsed_communities",
   "comments_theme",
   "community_at_top",
   "compact_show_self_post_thumbnails",

@@ -6,6 +6,8 @@ import {
   arrowUpOutline,
   bookmarkOutline,
   cameraOutline,
+  contractOutline,
+  expandOutline,
   eyeOffOutline,
   eyeOutline,
   flagOutline,
@@ -30,6 +32,11 @@ import {
 } from "#/features/moderation/useCanModerate";
 import usePostModActions from "#/features/moderation/usePostModActions";
 import { resolveObject } from "#/features/resolve/resolveSlice";
+import {
+  collapsesChildComments,
+  OCommentThreadCollapse,
+  setCommunityCollapsed,
+} from "#/features/settings/settingsSlice";
 import { useSharePostComment } from "#/features/share/useSharePostComment";
 import { getShareIcon } from "#/helpers/device";
 import { getVoteErrorMessage } from "#/helpers/errorMessages";
@@ -96,6 +103,14 @@ export default function usePostActions(
 
     const canModerate = getCanModerate(post.community);
 
+    const rememberCollapse =
+      state.settings.general.comments.collapseCommentThreads ===
+      OCommentThreadCollapse.RememberCommunity;
+    const childrenCollapsed = collapsesChildComments(
+      state,
+      post.community.name,
+    );
+
     presentActionSheet({
       cssClass: "left-align-buttons",
       buttons: compact([
@@ -104,6 +119,19 @@ export default function usePostActions(
           icon: searchOutline,
           handler: onFind,
         },
+        onFind &&
+          rememberCollapse && {
+            text: `${childrenCollapsed ? "Expand" : "Collapse"} Child Comments`,
+            icon: childrenCollapsed ? expandOutline : contractOutline,
+            handler: () => {
+              dispatch(
+                setCommunityCollapsed({
+                  community: post.community.name,
+                  collapsed: !childrenCollapsed,
+                }),
+              );
+            },
+          },
         canModerate && {
           text: "Moderator",
           icon: getModIcon(canModerate),

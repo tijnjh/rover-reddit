@@ -24,7 +24,6 @@ import {
 } from "#/features/feed/sort/PostSort";
 import { VgerSearchSortTypeByMode } from "#/features/feed/sort/SearchSort";
 import { getPlatform } from "#/helpers/device";
-import { MAX_DEFAULT_COMMENT_DEPTH } from "#/helpers/lemmy";
 import { DeepPartial } from "#/helpers/typescript";
 import { VgerCommunitySortTypeByMode } from "#/routes/pages/search/results/CommunitySort";
 import {
@@ -143,6 +142,8 @@ export interface SettingsState {
     comments: {
       collapseAutoModerator: boolean;
       collapseCommentThreads: CommentThreadCollapse;
+      /** Chosen while `collapseCommentThreads` is "Remember Subreddit" */
+      collapsedCommunities: string[];
       tapToCollapse: TapToCollapseType;
       sort: VgerCommentSortTypeByMode;
       showJumpButton: boolean;
@@ -273,6 +274,7 @@ const baseState: SettingsState = {
     comments: {
       collapseAutoModerator: false,
       collapseCommentThreads: OCommentThreadCollapse.Never,
+      collapsedCommunities: [],
       highlightNewAccount: true,
       highlightNewComments: true,
       jumpButtonPosition: OJumpButtonPositionType.RightBottom,
@@ -419,6 +421,19 @@ export const settingsSlice = createSlice({
       state.appearance.posts.communityAtTop = action.payload;
 
       db.setSetting("community_at_top", action.payload);
+    },
+    setCommunityCollapsed(
+      state,
+      action: PayloadAction<{ community: string; collapsed: boolean }>,
+    ) {
+      const { collapsed, community } = action.payload;
+      const others = state.general.comments.collapsedCommunities.filter(
+        (name) => name !== community,
+      );
+      const names = collapsed ? [...others, community] : others;
+
+      state.general.comments.collapsedCommunities = names;
+      db.setSetting("collapsed_communities", names);
     },
     setCompactShowSelfPostThumbnails(state, action: PayloadAction<boolean>) {
       state.appearance.compact.showSelfPostThumbnails = action.payload;
@@ -879,21 +894,21 @@ export const fetchSettingsFromDatabase = createAsyncThunk<SettingsState>(
   },
 );
 
-export const defaultCommentDepthSelector = createSelector(
-  [
-    (state: RootState) =>
-      state.settings.general.comments.collapseCommentThreads,
-  ],
-  (collapseCommentThreads): number => {
-    switch (collapseCommentThreads) {
-      case OCommentThreadCollapse.RootOnly:
-      case OCommentThreadCollapse.All:
-        return 1;
-      case OCommentThreadCollapse.Never:
-        return MAX_DEFAULT_COMMENT_DEPTH;
-    }
-  },
-);
+/** Whether a post in this subreddit opens with only its top-level comments */
+export function collapsesChildComments(state: RootState, community: string) {
+  const { collapseCommentThreads, collapsedCommunities } =
+    state.settings.general.comments;
+
+  switch (collapseCommentThreads) {
+    case OCommentThreadCollapse.RootOnly:
+    case OCommentThreadCollapse.All:
+      return true;
+    case OCommentThreadCollapse.RememberCommunity:
+      return collapsedCommunities.includes(community);
+    case OCommentThreadCollapse.Never:
+      return false;
+  }
+}
 
 export const defaultThreadCollapse = createSelector(
   [
@@ -921,6 +936,7 @@ export const {
   setCommentsCollapsed,
   setCommentsTheme,
   setCommunityAtTop,
+  setCommunityCollapsed,
   setCompactShowSelfPostThumbnails,
   setCompactShowVotingButtons,
   setCompactThumbnailSize,
@@ -1048,6 +1064,7 @@ function hydrateStateWithGlobalSettings(
       comments: {
         collapseAutoModerator: settings.collapse_auto_moderator,
         collapseCommentThreads: settings.collapse_comment_threads,
+        collapsedCommunities: settings.collapsed_communities,
         highlightNewAccount: settings.highlight_new_account,
         highlightNewComments: settings.highlight_new_comments,
         jumpButtonPosition: settings.jump_button_position,

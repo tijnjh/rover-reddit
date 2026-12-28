@@ -48,6 +48,35 @@ test("collapses AutoModerator only when asked to", async ({ page, reddit }) => {
   await expect(rules).toBeVisible();
 });
 
+test("remembers collapsed child comments per subreddit", async ({
+  page,
+  reddit,
+}) => {
+  await page.goto("/settings/general");
+  await page.locator("ion-item", { hasText: "Collapse Threads" }).click();
+  await page.getByRole("button", { name: "Remember Subreddit" }).click();
+
+  const depths = () =>
+    reddit.requests
+      .map((r) => new URL(r.url()))
+      .filter((url) => url.pathname.includes("/comments/"))
+      .map((url) => url.searchParams.get("depth"));
+
+  await page.goto(POST);
+  await expect(page.getByText("Take binoculars too.")).toBeVisible();
+  const full = depths().at(-1);
+
+  await page.getByRole("button", { name: "More options" }).last().click();
+  await page.getByRole("button", { name: "Collapse Child Comments" }).click();
+  await expect.poll(() => depths().at(-1)).not.toBe(full);
+  const collapsed = depths().at(-1);
+  await page.waitForTimeout(300);
+
+  await page.goto(POST);
+  await expect(page.getByText("Find a dark spot")).toBeVisible();
+  expect(depths().at(-1)).toBe(collapsed);
+});
+
 test("hides the tab bar while scrolling down", async ({ page, reddit }) => {
   reddit.posts = manyPosts(40);
   const tabBar = page.locator("ion-tab-bar");

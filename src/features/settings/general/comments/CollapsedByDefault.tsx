@@ -17,6 +17,11 @@ export default function CollapsedByDefault() {
       selected={collapseCommentThreads}
       setSelected={setCommentsCollapsed}
       options={OCommentThreadCollapse}
+      getOptionLabel={(option) =>
+        option === OCommentThreadCollapse.RememberCommunity
+          ? "Remember Subreddit"
+          : undefined
+      }
     />
   );
 }
