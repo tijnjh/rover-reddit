@@ -2,6 +2,7 @@ import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { Comment, CommentView } from "threadiverse";
 
 import { clientSelector } from "#/features/auth/authSelectors";
+import { blockedIdsSelector } from "#/features/auth/siteSlice";
 import { resolveCommentReport } from "#/features/moderation/modSlice";
 import {
   fetchTagsForHandles,
@@ -61,6 +62,9 @@ export const commentSlice = createSlice({
 
       if (comment.my_vote)
         state.commentVotesById[comment.comment.id] = comment.my_vote as 1 | -1;
+    },
+    collapseUnlessToggled(state, action: PayloadAction<number[]>) {
+      for (const id of action.payload) state.commentCollapsedById[id] ??= true;
     },
     toggleCommentCollapseState: (state, action: PayloadAction<number>) => {
       state.commentCollapsedById[action.payload] =
@@ -245,8 +249,21 @@ export const modDistinguishComment =
   };
 
 export const receivedComments =
-  (comments: CommentView[]) => async (dispatch: AppDispatch) => {
+  (comments: CommentView[]) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
     dispatch(commentSlice.actions.receivedComments(comments));
+
+    const { blockedPersonIds } = blockedIdsSelector(getState());
+    const collapsed = comments.filter((c) =>
+      blockedPersonIds.has(c.creator.id),
+    );
+    if (collapsed.length)
+      dispatch(
+        commentSlice.actions.collapseUnlessToggled(
+          collapsed.map((c) => c.comment.id),
+        ),
+      );
+
     dispatch(
       fetchTagsForHandles(comments.map((c) => getRemoteHandle(c.creator))),
     );

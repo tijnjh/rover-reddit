@@ -23,6 +23,7 @@ interface AuthorFlair {
   author_flair_richtext?: RichTextPart[];
   author_flair_background_color?: string | null;
   author_flair_text_color?: string | null;
+  author_is_blocked?: boolean;
 }
 
 export interface Flair {
@@ -180,6 +181,11 @@ export interface RedditUser {
   comment_karma?: number;
   is_suspended?: boolean;
   subreddit?: { public_description?: string; title?: string };
+}
+
+export interface RedditUserList {
+  kind: "UserList";
+  data: { children: { id: string; name: string }[] };
 }
 
 export interface RedditMessage {

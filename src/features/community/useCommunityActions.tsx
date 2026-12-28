@@ -4,6 +4,7 @@ import { Community, SubscribedType } from "threadiverse";
 
 import { SharedDialogContext } from "#/features/auth/SharedDialogContext";
 import {
+  blockedIdsSelector,
   followIdsSelector,
   isAdminSelector,
   localUserSelector,
@@ -75,8 +76,8 @@ export default function useCommunityActions(
     subscribedSourceOfTruth === "Subscribed" ||
     subscribedSourceOfTruth === "Pending";
 
-  const isBlocked = useAppSelector(
-    (state) => state.community.communityByHandle[communityHandle]?.blocked,
+  const isBlocked = useAppSelector((state) =>
+    blockedIdsSelector(state).blockedCommunityIds.has(communityId),
   );
 
   const canPost = (() => {

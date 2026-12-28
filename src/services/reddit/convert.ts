@@ -308,7 +308,7 @@ export function postView(link: RedditLink): PostView {
     creator_is_moderator: link.distinguished === "moderator",
     creator_is_admin: link.distinguished === "admin",
     creator_banned_from_community: false,
-    creator_blocked: false,
+    creator_blocked: !!link.author_is_blocked,
     banned_from_community: false,
     hidden: link.hidden,
     saved: link.saved,

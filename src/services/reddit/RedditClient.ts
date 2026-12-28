@@ -32,6 +32,8 @@ import {
   personView,
   postView,
 } from "./convert";
+import { RedditError } from "./errors";
+import { getFilters, toggleFiltered, updateFilters } from "./filters";
 import { createHttp, Http, Params } from "./http";
 import { recall, remember, toId36, toNumericId } from "./ids";
 import { parseRedditLink } from "./links";
@@ -45,6 +47,7 @@ import {
   RedditMulti,
   RedditSubreddit,
   RedditUser,
+  RedditUserList,
   Thing,
 } from "./types";
 
@@ -67,7 +70,6 @@ const unsupported = async (): Promise<never> => {
 const supported: ProviderCapabilities = Object.freeze({
   ...providerCapabilities.lemmyv0,
   banFromCommunity: false,
-  blockCommunity: false,
   blockInstance: false,
   createPrivateMessageReport: false,
   deleteImage: false,
@@ -83,7 +85,6 @@ const supported: ProviderCapabilities = Object.freeze({
   listPostReports: false,
   listReports: false,
   resolvePostReport: false,
-  saveUserSettings: false,
   uploadImage: false,
 });
 
@@ -197,7 +198,10 @@ export default class RedditClient extends BaseClient {
   register = unsupported;
   getCaptcha = unsupported;
 
-  saveUserSettings = unsupported;
+  async saveUserSettings(payload: { show_nsfw?: boolean }) {
+    if (payload.show_nsfw !== undefined)
+      updateFilters(this.me(), { hideNsfw: !payload.show_nsfw });
+  }
 
   async getSite(): Promise<GetSiteResponse> {
     const site: GetSiteResponse = {
@@ -227,19 +231,22 @@ export default class RedditClient extends BaseClient {
 
     if (!this.username) return site;
 
-    const [user, subscriptions, moderated, multireddits] = await Promise.all([
-      this.http.get<RedditUser>("/api/v1/me"),
-      this.allSubreddits("subscriber"),
-      this.allSubreddits("moderator"),
-      this.multireddits(),
-    ]);
+    const [user, subscriptions, moderated, multireddits, blocked] =
+      await Promise.all([
+        this.http.get<RedditUser>("/api/v1/me"),
+        this.allSubreddits("subscriber"),
+        this.allSubreddits("moderator"),
+        this.multireddits(),
+        this.blockedPeople(),
+      ]);
+    const filters = getFilters(this.username);
     const me = person(user.name, `t2_${user.id}`, user);
 
     const myUser: RedditMyUser = {
       multireddits,
       local_user_view: {
         person: me,
-        local_user: { admin: false, show_nsfw: true },
+        local_user: { admin: false, show_nsfw: !filters.hideNsfw },
       },
       follows: subscriptions.map((sub) => ({
         community: community(sub.display_name, sub.name, sub),
@@ -249,13 +256,31 @@ export default class RedditClient extends BaseClient {
         community: community(sub.display_name, sub.name, sub),
         moderator: me,
       })),
-      community_blocks: [],
+      community_blocks: filters.communities.map(({ id, name }) =>
+        community(name, `t5_${toId36(id)}`),
+      ),
       instance_blocks: [],
-      person_blocks: [],
+      person_blocks: [
+        ...blocked,
+        ...filters.people.map(({ id, name }) =>
+          person(name, `t2_${toId36(id)}`),
+        ),
+      ],
     };
     site.my_user = myUser;
 
     return site;
+  }
+
+  private async blockedPeople() {
+    try {
+      const { data } = await this.http.get<RedditUserList>("/prefs/blocked");
+      return data.children.map(({ id, name }) => person(name, id));
+    } catch (error) {
+      // Not worth failing the whole login over
+      console.warn("Couldn't load blocked users", error);
+      return [];
+    }
   }
 
   private async multireddits() {
@@ -647,7 +672,20 @@ export default class RedditClient extends BaseClient {
     };
   }
 
-  blockCommunity = unsupported;
+  async blockCommunity(payload: { community_id: number; block: boolean }) {
+    const name = this.subredditName(payload.community_id);
+    updateFilters(this.me(), {
+      communities: toggleFiltered(
+        getFilters(this.me()).communities,
+        { id: payload.community_id, name },
+        payload.block,
+      ),
+    });
+    const { community_view } = await this.getCommunity({ name });
+
+    return { community_view: { ...community_view, blocked: payload.block } };
+  }
+
   blockInstance = unsupported;
   editCommunityNotifications = unsupported;
   editPostNotifications = unsupported;
@@ -675,8 +713,33 @@ export default class RedditClient extends BaseClient {
 
   async blockPerson(payload: { person_id: number; block: boolean }) {
     const name = this.userName(payload.person_id);
-    if (payload.block) await this.act("/api/block_user", { name });
-    else throw new UnsupportedError("Unblock users on reddit.com");
+    const { people } = getFilters(this.me());
+    const target = { id: payload.person_id, name };
+
+    if (!payload.block && people.some(({ id }) => id === target.id)) {
+      updateFilters(this.me(), {
+        people: toggleFiltered(people, target, false),
+      });
+    } else if (payload.block) {
+      try {
+        await this.act("/api/block_user", { name });
+      } catch (error) {
+        // Reddit only lets some apps block people, and logins from before
+        // Rover asked for permission can't. Hide them in Rover regardless.
+        if (!(error instanceof RedditError && error.status === 403))
+          throw error;
+        updateFilters(this.me(), {
+          people: toggleFiltered(people, target, true),
+        });
+      }
+    } else {
+      const me = await this.http.get<RedditUser>("/api/v1/me");
+      await this.act("/api/unfriend", {
+        name,
+        container: `t2_${me.id}`,
+        type: "enemy",
+      });
+    }
 
     return { person_view: await this.fetchUser(name) };
   }

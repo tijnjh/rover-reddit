@@ -1,6 +1,10 @@
 import { ReactElement, use, useCallback, useEffect, useRef } from "react";
 import { CommentView, PostView } from "threadiverse";
 
+import {
+  blockedIdsSelector,
+  localUserSelector,
+} from "#/features/auth/siteSlice";
 import { receivedComments } from "#/features/comment/commentSlice";
 import FeedComment from "#/features/comment/inFeed/FeedComment";
 import { usePostAppearance } from "#/features/post/appearance/PostAppearanceProvider";
@@ -33,6 +37,7 @@ interface PostCommentFeed extends Omit<
 > {
   communityName?: string;
   filterHiddenPosts?: boolean;
+  /** Whether to apply everything in "Filters & Blocks" */
   filterKeywordsAndWebsites?: boolean;
 
   header?: ReactElement;
@@ -44,6 +49,7 @@ export default function PostCommentFeed({
   filterKeywordsAndWebsites = true,
   filterOnRxFn: _filterOnRxFn,
   filterFn: _filterFn,
+  communityName,
   ...rest
 }: PostCommentFeed) {
   const dispatch = useAppDispatch();
@@ -55,6 +61,12 @@ export default function PostCommentFeed({
   );
   const filteredWebsites = useAppSelector(
     (state) => state.settings.blocks.websites,
+  );
+
+  const { blockedCommunityIds, blockedPersonIds } =
+    useAppSelector(blockedIdsSelector);
+  const hideNsfw = useAppSelector(
+    (state) => localUserSelector(state)?.show_nsfw === false,
   );
 
   const disableMarkingRead = useAppSelector(
@@ -163,6 +175,12 @@ export default function PostCommentFeed({
       if (filterKeywordsAndWebsites) {
         if (postHasFilteredKeywords(item.post, filteredKeywords)) return false;
         if (postHasFilteredWebsite(item.post, filteredWebsites)) return false;
+        if (hideNsfw && (item.post.nsfw || item.community.nsfw)) return false;
+        if (blockedPersonIds.has(item.creator.id)) return false;
+
+        // A filtered subreddit stays available when opened directly
+        if (!communityName && blockedCommunityIds.has(item.community.id))
+          return false;
       }
 
       if (_filterFn) return _filterFn(item);
@@ -177,6 +195,10 @@ export default function PostCommentFeed({
       postDeletedById,
       filteredKeywords,
       filteredWebsites,
+      hideNsfw,
+      blockedPersonIds,
+      blockedCommunityIds,
+      communityName,
     ],
   );
 
@@ -227,6 +249,7 @@ export default function PostCommentFeed({
       getIndex={getIndex}
       renderItemContent={renderItemContent}
       {...rest}
+      communityName={communityName}
       itemsRef={itemsRef}
       onRemovedFromTop={
         !disableMarkingRead && markReadOnScroll

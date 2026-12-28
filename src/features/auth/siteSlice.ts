@@ -116,6 +116,17 @@ export const followIdsSelector = createSelector(
   (follows) => (follows ?? []).map((follow) => follow.community.id),
 );
 
+export const blockedIdsSelector = createSelector(
+  [
+    (state: RootState) => state.site.response?.my_user?.community_blocks,
+    (state: RootState) => state.site.response?.my_user?.person_blocks,
+  ],
+  (communities, people) => ({
+    blockedCommunityIds: new Set(communities?.map(({ id }) => id)),
+    blockedPersonIds: new Set(people?.map(({ id }) => id)),
+  }),
+);
+
 export const moderatesSelector = (state: RootState) =>
   state.site.response?.my_user?.moderates;
 

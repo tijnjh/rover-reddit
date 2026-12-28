@@ -8,7 +8,6 @@ import {
 import { userHandleSelector } from "#/features/auth/authSelectors";
 import { localUserSelector } from "#/features/auth/siteSlice";
 import BlockedCommunities from "#/features/settings/blocks/BlockedCommunities";
-import BlockedInstances from "#/features/settings/blocks/BlockedInstances";
 import BlockedUsers from "#/features/settings/blocks/BlockedUsers";
 import FilteredKeywords from "#/features/settings/blocks/FilteredKeywords";
 import FilteredWebsites from "#/features/settings/blocks/FilteredWebsites";
@@ -33,8 +32,8 @@ export default function BlocksSettingsPage() {
     (state) =>
       state.site.response?.my_user?.community_blocks.length ||
       state.site.response?.my_user?.person_blocks.length ||
-      state.site.response?.my_user?.instance_blocks.length ||
-      state.settings.blocks.keywords.length,
+      state.settings.blocks.keywords.length ||
+      state.settings.blocks.websites.length,
   );
 
   const content = (() => {
@@ -50,7 +49,6 @@ export default function BlocksSettingsPage() {
         <FilterNsfw />
         <BlockedCommunities />
         <BlockedUsers />
-        <BlockedInstances />
         <FilteredKeywords />
         <FilteredWebsites />
       </AppContent>

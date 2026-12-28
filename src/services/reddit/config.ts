@@ -7,6 +7,7 @@ const CLIENT_ID_KEY = "rover-reddit-client-id";
 export const APP_USER_AGENT = "web:rover:v0.1.0 (self-hosted Reddit client)";
 
 export const SCOPES = [
+  "account",
   "identity",
   "edit",
   "history",
