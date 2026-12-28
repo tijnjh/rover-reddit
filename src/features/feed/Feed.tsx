@@ -200,6 +200,10 @@ export default function Feed<I>({
           abortControllerRef.current = undefined;
       }
 
+      // Not every request can be aborted. A late first page would otherwise
+      // look like a next page without anything new, and end the feed.
+      if (abortController.signal.aborted) return;
+
       const newPageItems = result.data;
       currentCursor = result.next_page;
 
