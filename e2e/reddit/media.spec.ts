@@ -1,6 +1,7 @@
 import { expect, link, reply, test } from "./fixtures";
 
 const cover = "https://preview.redd.it/first.jpg";
+const second = "https://preview.redd.it/second.jpg";
 
 test.beforeEach(async ({ page }) => {
   await page.route(
@@ -11,6 +12,63 @@ test.beforeEach(async ({ page }) => {
         body: `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420"><rect width="100%" height="100%" fill="${route.request().url() === cover ? "#193053" : "#b56738"}"/></svg>`,
       }),
   );
+});
+
+test("albums skip unavailable slides, preserve order and follow the current caption and link", async ({
+  page,
+  reddit,
+}) => {
+  reddit.posts = [
+    link({
+      is_gallery: true,
+      is_self: false,
+      selftext: "",
+      gallery_data: {
+        items: [
+          { media_id: "one", caption: "Blue sky" },
+          { media_id: "bad" },
+          {
+            media_id: "two",
+            caption: "Red sky",
+            outbound_url: "https://example.com/album?item=2&amp;height=420",
+          },
+        ],
+      },
+      media_metadata: {
+        two: { s: { x: 640, y: 420, u: second } },
+        bad: {
+          status: "failed",
+          s: { u: "https://preview.redd.it/broken.jpg" },
+        },
+        one: { s: { x: 640, y: 420, u: cover } },
+      },
+    }),
+  ];
+  await page.goto("/posts/reddit.com/home");
+  await expect(
+    page.getByRole("img", { name: "Album with 2 images" }),
+  ).toBeVisible();
+  const thumb = page.getByAltText("Blue sky");
+  await expect(thumb).toHaveAttribute("src", cover);
+  await thumb.click();
+  const viewer = page.locator(".pswp");
+  await expect(viewer.locator(".pswp__counter")).toHaveText("1 / 2");
+  await expect(viewer.getByText("Blue sky")).toBeVisible();
+  await expect(viewer.locator(".pswp__img[src*='second']")).toHaveCount(1);
+  await page.keyboard.press("ArrowRight");
+  await expect(viewer.locator(".pswp__counter")).toHaveText("2 / 2");
+  await expect(viewer.getByText("Red sky")).toBeVisible();
+  await expect(
+    viewer.getByRole("link", { name: /example.com/ }),
+  ).toHaveAttribute("href", "https://example.com/album?item=2&height=420");
+  await page.keyboard.press("ArrowLeft");
+  await expect(viewer.getByText("Blue sky")).toBeVisible();
+  await expect(viewer.getByRole("link", { name: /example.com/ })).toHaveCount(
+    0,
+  );
+  await page.keyboard.press("Escape");
+  await expect(viewer).toBeHidden();
+  await expect(thumb).toBeVisible();
 });
 
 test("shows rich flair and conceals spoilers in the feed, then opens the full post", async ({

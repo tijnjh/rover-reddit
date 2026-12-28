@@ -1,0 +1,31 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  border-radius: 6px;
+  padding: 4px 7px;
+  background: rgb(0 0 0 / 55%);
+  color: white;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  pointer-events: none;
+
+  ion-icon {
+    font-size: 16px;
+  }
+}
+
+.compact {
+  top: 3px;
+  right: 3px;
+  gap: 3px;
+  padding: 2px 4px;
+  font-size: 11px;
+  ion-icon {
+    font-size: 12px;
+  }
+}

@@ -71,6 +71,8 @@ export default function GalleryProvider({ children }: React.PropsWithChildren) {
   const isVideo = !!videoContainer;
 
   const [src, setSrc] = useState("");
+  const [slideIndex, setSlideIndex] = useState(0);
+  const albumItem = post?.post.gallery?.[slideIndex];
   const [mediaId, setMediaId] = useState<string | undefined>(undefined);
   const portalNode = useVideoPortalNode(mediaId);
 
@@ -223,15 +225,19 @@ export default function GalleryProvider({ children }: React.PropsWithChildren) {
         }
       })();
 
+      const gallery = post?.post.gallery;
+      const dataSource = gallery?.length
+        ? gallery.map((item) => ({
+            src: item.src,
+            width: item.width || width,
+            height: item.height || height,
+            alt: item.caption,
+          }))
+        : [{ src, height, width, alt: getAlt(thumbEl) }];
+
       const instance = new PhotoSwipeLightbox({
-        dataSource: [
-          {
-            src,
-            height,
-            width,
-            alt: getAlt(thumbEl),
-          },
-        ],
+        dataSource,
+        loop: false,
         showHideAnimationType: animationType ?? "fade",
         zoom: false,
         bgOpacity: 1,
@@ -296,8 +302,6 @@ export default function GalleryProvider({ children }: React.PropsWithChildren) {
       instance.on("contentAppend", (e) => {
         const { content } = e;
 
-        setSrc(src);
-
         if (thumbEl instanceof HTMLVideoElement) {
           e.preventDefault();
 
@@ -321,6 +325,11 @@ export default function GalleryProvider({ children }: React.PropsWithChildren) {
       currZoomLevelRef.current = 0;
 
       instance.on("zoomLevelsUpdate", (e) => {
+        if (
+          instance.pswp?.currSlide &&
+          e.slideData.src !== instance.pswp.currSlide.data.src
+        )
+          return;
         zoomLevelRef.current = e.zoomLevels;
         if (!currZoomLevelRef.current)
           currZoomLevelRef.current = e.zoomLevels.min;
@@ -360,6 +369,8 @@ export default function GalleryProvider({ children }: React.PropsWithChildren) {
       });
 
       instance.on("zoomPanUpdate", (e) => {
+        if (instance.pswp?.currSlide && e.slide !== instance.pswp.currSlide)
+          return;
         currZoomLevelRef.current = e.slide.currZoomLevel;
 
         onZoomChange();
@@ -390,8 +401,8 @@ export default function GalleryProvider({ children }: React.PropsWithChildren) {
         return thumbEl;
       });
 
-      instance.addFilter("placeholderSrc", () => {
-        return src;
+      instance.addFilter("placeholderSrc", (_, content) => {
+        return content.index === 0 ? src : false;
       });
 
       instance.on("openingAnimationEnd", () => {
@@ -500,6 +511,20 @@ export default function GalleryProvider({ children }: React.PropsWithChildren) {
       });
 
       instance.on("change", () => {
+        // PhotoSwipe preloads neighbors. Sharing and captions follow the
+        // active slide, never the last image to finish loading.
+        const pswp = instance.pswp;
+        if (pswp) {
+          setSlideIndex(pswp.currIndex);
+          setSrc(dataSource[pswp.currIndex]?.src ?? src);
+          if (pswp.currSlide) {
+            zoomLevelRef.current = pswp.currSlide.zoomLevels;
+            currZoomLevelRef.current = pswp.currSlide.currZoomLevel;
+          }
+          if (gallery)
+            pswp.options.showHideAnimationType =
+              pswp.currIndex === 0 ? (animationType ?? "fade") : "fade";
+        }
         if (!galleryHashEnabled) {
           return;
         }
@@ -535,6 +560,8 @@ export default function GalleryProvider({ children }: React.PropsWithChildren) {
       instance.on("destroy", () => {
         cleanupHideThumb();
         setPost(undefined);
+        setSlideIndex(0);
+        setActionContainer(null);
 
         if (galleryHashEnabled) {
           window.removeEventListener("popstate", closeGalleryOnHistoryPopState);
@@ -567,7 +594,8 @@ export default function GalleryProvider({ children }: React.PropsWithChildren) {
               <GalleryPostActions
                 post={post}
                 src={src}
-                alt={getAlt(thumbElRef.current)}
+                alt={albumItem ? albumItem.caption : getAlt(thumbElRef.current)}
+                outboundUrl={albumItem?.outboundUrl}
                 videoRef={isVideo ? videoRef : undefined}
                 title={thumbElRef.current?.title}
               />

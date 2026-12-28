@@ -5,6 +5,7 @@ import { PostView } from "threadiverse";
 
 import { useAutohidePostIfNeeded } from "#/features/feed/PageTypeContext";
 import CachedImg from "#/features/media/CachedImg";
+import AlbumBadge from "#/features/media/gallery/AlbumBadge";
 import InAppExternalLink from "#/features/shared/InAppExternalLink";
 import { cx } from "#/helpers/css";
 import { isNsfwBlurred } from "#/helpers/nsfw";
@@ -122,6 +123,7 @@ export default function Thumbnail({ post }: ImgProps) {
   return (
     <div className={styles.container} style={style}>
       {contents}
+      <AlbumBadge post={post} compact />
     </div>
   );
 }

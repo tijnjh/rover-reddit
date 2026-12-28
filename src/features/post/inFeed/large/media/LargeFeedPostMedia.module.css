@@ -1,3 +1,7 @@
 .lightbox {
   background: var(--lightroom-bg);
 }
+
+.album {
+  position: relative;
+}

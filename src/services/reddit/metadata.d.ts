@@ -4,7 +4,7 @@ import type {
 } from "threadiverse";
 
 import type { commentSorts } from "./sorts";
-import type { Flair } from "./types";
+import type { Flair, GalleryItem } from "./types";
 
 // Keep Reddit-only information with its owning item through Redux, the
 // profile feeds and the gallery, including when a post is restored from disk.
@@ -25,6 +25,7 @@ declare module "threadiverse" {
     isSubmitter?: boolean;
   }
   interface Post {
+    gallery?: GalleryItem[];
     flair?: Flair;
     authorFlair?: Flair;
     spoiler?: boolean;

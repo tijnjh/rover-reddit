@@ -14,6 +14,7 @@ import { remember, toNumericId } from "./ids";
 import { suggestedSort } from "./sorts";
 import {
   Flair,
+  GalleryItem,
   RedditComment,
   RedditLink,
   RedditMulti,
@@ -27,7 +28,7 @@ const WEB = "https://reddit.com";
 const iso = (seconds: number) => new Date(seconds * 1_000).toISOString();
 
 const clean = (url: string | undefined | null) =>
-  url && url.startsWith("http") ? url.replaceAll("&amp;", "&") : undefined;
+  url && /^https?:\/\//i.test(url) ? url.replaceAll("&amp;", "&") : undefined;
 
 /** Reddit markdown differs from Lemmy's only in a few places */
 export function convertMarkdown(markdown: string): string {
@@ -181,26 +182,41 @@ function media(link: RedditLink): {
   url?: string;
   thumbnail_url?: string;
   url_content_type?: string;
-  extraBody?: string;
+  gallery?: GalleryItem[];
+  alt_text?: string;
 } {
   const preview = clean(link.preview?.images[0]?.source.url);
 
   if (link.is_gallery && link.media_metadata) {
-    const images = (link.gallery_data?.items ?? []).flatMap(({ media_id }) => {
-      const source = link.media_metadata![media_id]?.s;
-      const url = clean(source?.u ?? source?.gif);
-      return url ? [url] : [];
-    });
-
-    return {
-      url: images[0],
-      thumbnail_url: images[0],
-      url_content_type: "image/jpeg",
-      extraBody: images
-        .slice(1)
-        .map((url, i) => `![Image ${i + 2}](${url})`)
-        .join("\n\n"),
-    };
+    const gallery: GalleryItem[] = [];
+    // The order and captions live in gallery_data, independently of the
+    // metadata map. Missing or failed items should not leave empty slides.
+    for (const item of link.gallery_data?.items ?? []) {
+      const metadata = link.media_metadata[item.media_id];
+      const source = metadata?.s;
+      if (!source || (metadata?.status && metadata.status !== "valid"))
+        continue;
+      const src = clean(source.gif) ?? clean(source.u);
+      if (!src) continue;
+      gallery.push({
+        src,
+        width: source.x,
+        height: source.y,
+        caption: item.caption || undefined,
+        outboundUrl: clean(item.outbound_url),
+      });
+    }
+    const first = gallery[0];
+    if (first)
+      return {
+        gallery,
+        url: first.src,
+        thumbnail_url: preview ?? first.src,
+        url_content_type: /\.gif(?:\?|$)/i.test(first.src)
+          ? "image/gif"
+          : "image/jpeg",
+        alt_text: first.caption,
+      };
   }
 
   const video = link.media?.reddit_video;
@@ -231,10 +247,8 @@ export function post(link: RedditLink): Post {
 
   // Crossposts leave galleries and videos to the original
   const original = link.crosspost_parent_list?.[0];
-  const { extraBody, ...urls } = media(original ?? link);
-  const body = [convertMarkdown(link.selftext || ""), extraBody]
-    .filter(Boolean)
-    .join("\n\n");
+  const urls = media(original ?? link);
+  const body = convertMarkdown(link.selftext || "");
 
   // Reddit hides downvote counts; reconstruct them from the ratio
   const ratio = link.upvote_ratio;

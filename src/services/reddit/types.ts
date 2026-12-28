@@ -32,6 +32,14 @@ export interface Flair {
   color?: string;
 }
 
+export interface GalleryItem {
+  src: string;
+  width?: number;
+  height?: number;
+  caption?: string;
+  outboundUrl?: string;
+}
+
 export interface RedditLink extends AuthorFlair {
   id: string;
   name: string;
@@ -70,7 +78,9 @@ export interface RedditLink extends AuthorFlair {
   archived?: boolean;
   post_hint?: string;
   is_gallery?: boolean;
-  gallery_data?: { items: { media_id: string; caption?: string }[] };
+  gallery_data?: {
+    items: { media_id: string; caption?: string; outbound_url?: string }[];
+  };
   media_metadata?: RedditMediaMetadata | null;
   preview?: { images: { source: RedditImage }[] };
   crosspost_parent_list?: RedditLink[];
@@ -87,7 +97,11 @@ export interface RedditMulti {
 
 export type RedditMediaMetadata = Record<
   string,
-  { s?: { u?: string; gif?: string; mp4?: string } }
+  {
+    status?: string;
+    m?: string;
+    s?: { x?: number; y?: number; u?: string; gif?: string; mp4?: string };
+  }
 >;
 
 export interface RedditComment extends AuthorFlair {

@@ -71,3 +71,16 @@
 
   white-space: initial;
 }
+
+.link {
+  position: relative;
+  color: white;
+  display: block;
+  font-size: 0.9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.text {
+  max-width: calc(100% - 32px);
+}

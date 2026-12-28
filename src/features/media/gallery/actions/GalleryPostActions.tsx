@@ -34,6 +34,7 @@ export default function GalleryPostActions({
   post,
   src,
   alt,
+  outboundUrl,
   videoRef,
   title,
 }: GalleryPostActionsProps) {
@@ -71,7 +72,7 @@ export default function GalleryPostActions({
 
   return (
     <BottomContainer>
-      <AltText alt={alt} title={title} />
+      <AltText key={src} alt={alt} title={title} outboundUrl={outboundUrl} />
       {videoRef && <VideoActions videoRef={videoRef} />}
       <BottomContainerActions withBg>
         <div className={styles.container} onClick={(e) => e.stopPropagation()}>
