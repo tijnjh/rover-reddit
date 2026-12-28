@@ -239,6 +239,23 @@ describe("RedditClient", () => {
     expect(requests.at(-1)!.url).toContain("/user/alice/m/tech/new?");
   });
 
+  it("explains a removal once, as a distinguished comment", async () => {
+    await client()
+      .removePost({
+        post_id: parseInt("abc", 36),
+        removed: true,
+        reason: "Off topic",
+      })
+      .catch(() => undefined);
+
+    const writes = requests.filter(({ body }) => body);
+    expect(writes.map(({ url }) => url.split("?")[0])).toEqual([
+      expect.stringMatching(/\/api\/remove$/),
+      expect.stringMatching(/\/api\/comment$/),
+    ]);
+    expect(writes[1]!.body).toContain("thing_id=t3_abc&text=Off+topic");
+  });
+
   it("only edits what Reddit allows", async () => {
     const reddit = client();
     const id = parseInt("abc", 36);

@@ -17,7 +17,6 @@ import {
 import useAppToast from "#/helpers/useAppToast";
 import { useAppDispatch } from "#/store";
 
-import { resolveCommentReport, resolvePostReport } from "./modSlice";
 import useCanModerate, { getModColor } from "./useCanModerate";
 
 interface ModqueueItemActionsProps {
@@ -35,20 +34,6 @@ export default function ModqueueItemActions({
     const item = isPost(itemView) ? itemView.post : itemView.comment;
     const isAlreadyRemoved = item.removed;
 
-    // If removal status already in the state you want, just resolve reports
-    if (remove === isAlreadyRemoved) {
-      const action = isPost(itemView)
-        ? resolvePostReport
-        : resolveCommentReport;
-      await dispatch(action(item.id));
-
-      if (remove)
-        presentToast(isPost(itemView) ? postRemovedMod : commentRemovedMod);
-      else presentToast(isPost(itemView) ? postApproved : commentApproved);
-
-      return;
-    }
-
     if (isPost(itemView)) await dispatch(modRemovePost(itemView.post, remove));
     else await dispatch(modRemoveComment(itemView.comment, remove));
 
@@ -56,6 +41,9 @@ export default function ModqueueItemActions({
       if (remove) {
         if (isPost(itemView)) return postRemovedMod;
         else return commentRemovedMod;
+      } else if (!isAlreadyRemoved) {
+        if (isPost(itemView)) return postApproved;
+        else return commentApproved;
       } else {
         if (isPost(itemView)) return postRestored;
         else return commentRestored;

@@ -26,6 +26,12 @@ interface AuthorFlair {
   author_is_blocked?: boolean;
 }
 
+/** Only filled in for the subreddit's moderators */
+export interface Reported {
+  user_reports?: [reason: string | null, count: number, ...unknown[]][];
+  mod_reports?: [reason: string | null, moderator: string][];
+}
+
 export interface Flair {
   text: string;
   parts: { text: string; image?: string }[];
@@ -41,7 +47,7 @@ export interface GalleryItem {
   outboundUrl?: string;
 }
 
-export interface RedditLink extends AuthorFlair {
+export interface RedditLink extends AuthorFlair, Reported {
   id: string;
   name: string;
   title: string;
@@ -105,7 +111,9 @@ export type RedditMediaMetadata = Record<
   }
 >;
 
-export interface RedditComment extends AuthorFlair {
+export interface RedditComment extends AuthorFlair, Reported {
+  /** Only for moderators. Others see "[removed]" as the text. */
+  removed?: boolean;
   score_hidden?: boolean;
   stickied?: boolean;
   locked?: boolean;

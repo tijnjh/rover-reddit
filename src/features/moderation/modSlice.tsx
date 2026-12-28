@@ -1,7 +1,7 @@
 import { createSelector, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { isBefore, subSeconds } from "date-fns";
 import { groupBy } from "es-toolkit";
-import { CommentReport, PageCursor, PostReport } from "threadiverse";
+import { CommentReport, PostReport } from "threadiverse";
 
 import { clientSelector, jwtSelector } from "#/features/auth/authSelectors";
 import { AppDispatch, RootState } from "#/store";
@@ -42,14 +42,14 @@ export const modSlice = createSlice({
     receivedPostReports: (state, action: PayloadAction<PostReport[]>) => {
       state.postReports = action.payload;
     },
-    resolvedCommentReport: (state, action: PayloadAction<CommentReport>) => {
+    resolvedCommentReport: (state, action: PayloadAction<number>) => {
       state.commentReports = state.commentReports.filter(
-        (r) => r.id !== action.payload.id,
+        (r) => r.comment_id !== action.payload,
       );
     },
-    resolvedPostReport: (state, action: PayloadAction<PostReport>) => {
+    resolvedPostReport: (state, action: PayloadAction<number>) => {
       state.postReports = state.postReports.filter(
-        (r) => r.id !== action.payload.id,
+        (r) => r.post_id !== action.payload,
       );
     },
     resetMod: () => initialState,
@@ -83,12 +83,6 @@ export const reportsByPostIdSelector = createSelector(
   },
 );
 
-const REPORT_LIMIT = 50;
-
-// All this logic can be removed when the following resolved:
-// 1. https://github.com/LemmyNet/lemmy/issues/4163
-// 2. https://github.com/LemmyNet/lemmy/issues/4190
-
 export const syncReports =
   (force = false) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
@@ -114,108 +108,30 @@ export const syncReports =
       case "synced": {
         dispatch(sync());
 
-        await syncCommentReports();
-        await syncPostReports();
+        try {
+          const { posts, comments } =
+            await clientSelector(getState()).getReports();
+
+          dispatch(receivedPostReports(posts));
+          dispatch(receivedCommentReports(comments));
+        } catch (error) {
+          dispatch(syncFail());
+          throw error;
+        }
 
         dispatch(syncComplete());
       }
     }
-
-    async function syncCommentReports() {
-      let page_cursor: PageCursor | undefined;
-      let fetchedPageCount = 0;
-      const cumulatedReports: CommentReport[] = [];
-
-      while (true) {
-        let reports;
-
-        try {
-          const results = await clientSelector(getState()).listCommentReports({
-            limit: REPORT_LIMIT,
-            page_cursor,
-            unresolved_only: true,
-          });
-
-          fetchedPageCount++;
-          page_cursor = results.next_page;
-          reports = results.data;
-        } catch (e) {
-          dispatch(syncFail());
-          throw e;
-        }
-
-        cumulatedReports.push(...reports.map((r) => r.comment_report));
-
-        if (reports.length !== REPORT_LIMIT || fetchedPageCount > 10) {
-          dispatch(receivedCommentReports(cumulatedReports));
-          break;
-        }
-      }
-    }
-
-    async function syncPostReports() {
-      let page_cursor: PageCursor | undefined;
-      let fetchedPageCount = 0;
-      const cumulatedReports: PostReport[] = [];
-
-      while (true) {
-        let reports;
-
-        try {
-          const results = await clientSelector(getState()).listPostReports({
-            limit: REPORT_LIMIT,
-            page_cursor,
-            unresolved_only: true,
-          });
-
-          fetchedPageCount++;
-          page_cursor = results.next_page;
-          reports = results.data;
-        } catch (e) {
-          dispatch(syncFail());
-          throw e;
-        }
-
-        cumulatedReports.push(...reports.map((r) => r.post_report));
-
-        if (reports.length !== REPORT_LIMIT || fetchedPageCount > 10) {
-          dispatch(receivedPostReports(cumulatedReports));
-          break;
-        }
-      }
-    }
   };
 
+/** Approving or removing something settles its reports on Reddit */
 export const resolveCommentReport =
-  (commentId: number) =>
-  async (dispatch: AppDispatch, getState: () => RootState) => {
-    const reports = reportsByCommentIdSelector(getState())[commentId];
-    const client = clientSelector(getState());
-
-    if (!reports) return;
-
-    for (const report of reports) {
-      await client.resolveCommentReport({
-        report_id: report.id,
-        resolved: true,
-      });
-      dispatch(resolvedCommentReport(report));
-    }
+  (commentId: number) => async (dispatch: AppDispatch) => {
+    dispatch(resolvedCommentReport(commentId));
   };
 
+/** Approving or removing something settles its reports on Reddit */
 export const resolvePostReport =
-  (postId: number) =>
-  async (dispatch: AppDispatch, getState: () => RootState) => {
-    const reports = reportsByPostIdSelector(getState())[postId];
-    const client = clientSelector(getState());
-
-    if (!reports) return;
-
-    for (const report of reports) {
-      await client.resolvePostReport({
-        report_id: report.id,
-        resolved: true,
-      });
-      dispatch(resolvedPostReport(report));
-    }
+  (postId: number) => async (dispatch: AppDispatch) => {
+    dispatch(resolvedPostReport(postId));
   };

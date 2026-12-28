@@ -92,3 +92,29 @@ test("offers the subreddit's rules when reporting", async ({
   await page.getByRole("button", { name: "Off topic" }).click();
   expect((await report).postData()).toContain("reason=Off+topic");
 });
+
+test("works through the mod queue", async ({ page, reddit }) => {
+  reddit.routes.set("/subreddits/mine/moderator", () =>
+    reddit.respondDefault("/subreddits/mine/subscriber"),
+  );
+  let queue = [
+    reply("spam", "Buy my telescope", {
+      user_reports: [["Spam", 2]],
+      mod_reports: [],
+    }),
+  ];
+  reddit.routes.set("/r/mod/about/modqueue", () => listing(queue));
+  reddit.routes.set("/r/mod/about/reports", () => listing(queue));
+  reddit.routes.set("/api/info", () => listing(queue));
+  await page.goto("/posts/reddit.com/mod/modqueue");
+  await expect(page.getByText("Buy my telescope")).toBeVisible();
+  await expect(page.getByText(/2 reports/i)).toBeVisible();
+  const remove = page.waitForRequest((r) => r.url().includes("/api/remove?"));
+  await page.getByRole("button", { name: "Remove" }).click();
+  expect((await remove).postData()).toBe("id=t1_spam&spam=false");
+  await expect(page.getByText(/2 reports/i)).toHaveCount(0);
+  expect(
+    reddit.requests.filter((r) => r.url().includes("/api/approve")),
+  ).toHaveLength(0);
+  queue = [];
+});

@@ -384,7 +384,7 @@ export function comment(
     ap_id: `${WEB}/r/${data.subreddit}/comments/${data.link_id.slice(3)}/_/${data.id}/`,
     local: true,
     deleted: data.body === "[deleted]",
-    removed: data.body === "[removed]",
+    removed: !!data.removed || data.body === "[removed]",
     distinguished: !!data.distinguished,
     published_at: iso(data.created_utc),
     updated_at: data.edited ? iso(data.edited) : undefined,

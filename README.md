@@ -25,7 +25,7 @@ The web build reaches Reddit through a same-origin `/_reddit/` proxy, configured
 
 ## What differs from Voyager
 
-- Not available: video uploads, modlog, modmail, report queues, bans, comment search, registration, restoring deleted content.
+- Not available: video uploads, modlog, modmail, comment search, registration, restoring deleted content.
 - Subreddit filters and "Hide all NSFW" are stored on the device, per account. Reddit only lets approved apps block people; when it refuses, Rover hides them on the device instead.
 - Vote counts are Reddit's fuzzed score; downvotes are estimated from the upvote ratio.
 - Video sound comes from Reddit's HLS stream (through hls.js outside Apple browsers). Saved videos are silent.

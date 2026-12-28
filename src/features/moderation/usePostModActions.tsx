@@ -31,7 +31,7 @@ import {
 import useAppToast from "#/helpers/useAppToast";
 import store, { useAppDispatch } from "#/store";
 
-import { reportsByPostIdSelector, resolvePostReport } from "./modSlice";
+import { reportsByPostIdSelector } from "./modSlice";
 import { getCanModerate } from "./useCanModerate";
 
 export default function usePostModActions(post: PostView) {
@@ -59,13 +59,13 @@ export default function usePostModActions(post: PostView) {
       cssClass: `${role} left-align-buttons report-reasons`,
       header: stringifyReports(reports),
       buttons: compact([
-        !post.post.removed && reports?.length
+        !post.post.removed
           ? {
               text: "Approve",
               icon: checkmarkCircleOutline,
               handler: () => {
                 (async () => {
-                  await dispatch(resolvePostReport(post.post.id));
+                  await dispatch(modRemovePost(post.post, false));
 
                   presentToast(postApproved);
                 })();

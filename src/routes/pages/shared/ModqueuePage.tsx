@@ -1,13 +1,6 @@
 import { IonBackButton, IonButtons, IonTitle, IonToolbar } from "@ionic/react";
-import { uniqBy } from "es-toolkit";
 import { createContext, use } from "react";
-import {
-  CommentReportView,
-  CommentView,
-  Community,
-  PostReportView,
-  PostView,
-} from "threadiverse";
+import { Community } from "threadiverse";
 
 import useFetchCommunity from "#/features/community/useFetchCommunity";
 import { FetchFn } from "#/features/feed/Feed";
@@ -15,11 +8,7 @@ import FeedContextProvider from "#/features/feed/FeedContext";
 import PostCommentFeed, {
   PostCommentItem,
 } from "#/features/feed/PostCommentFeed";
-import {
-  reportsByCommentIdSelector,
-  reportsByPostIdSelector,
-  syncReports,
-} from "#/features/moderation/modSlice";
+import { syncReports } from "#/features/moderation/modSlice";
 import AppHeader from "#/features/shared/AppHeader";
 import { CenteredSpinner } from "#/features/shared/CenteredSpinner";
 import { buildCommunityLink } from "#/helpers/appLinkBuilder";
@@ -29,7 +18,7 @@ import { useBuildGeneralBrowseLink } from "#/helpers/routes";
 import useClient from "#/helpers/useClient";
 import useRequiredParams from "#/helpers/useRequiredParams";
 import { LIMIT } from "#/services/lemmy";
-import store, { useAppDispatch } from "#/store";
+import { useAppDispatch } from "#/store";
 
 import FeedContent from "./FeedContent";
 
@@ -58,42 +47,17 @@ function ModqueueByCommunity({ community }: { community?: Community }) {
   const client = useClient();
   const dispatch = useAppDispatch();
 
-  const fetchFn: FetchFn<PostCommentItem> = async (page_cursor, ...rest) => {
-    const response = await client.listReports(
-      {
+  const fetchFn: FetchFn<PostCommentItem> = async (page_cursor) => {
+    const [response] = await Promise.all([
+      client.getModqueue({
         page_cursor,
         limit: LIMIT,
-        community_id: community?.id,
-        unresolved_only: true,
-      },
-      ...rest,
-    );
+        community_name: community?.name,
+      }),
+      !page_cursor && dispatch(syncReports(true)),
+    ]);
 
-    let needsSync = !page_cursor;
-
-    const reportsByCommentId = reportsByCommentIdSelector(store.getState());
-    const reportsByPostId = reportsByPostIdSelector(store.getState());
-
-    for (const report of response.data) {
-      if (
-        "comment_report" in report &&
-        !reportsByCommentId[report.comment.id]
-      ) {
-        needsSync = true;
-      } else if ("post_report" in report && !reportsByPostId[report.post.id]) {
-        needsSync = true;
-      }
-    }
-
-    if (needsSync) {
-      await dispatch(syncReports(true));
-    }
-
-    const data = uniqBy(response.data, (r) => getUniqueReportId(r)).map(
-      convertReportToPostCommentView,
-    );
-
-    return { ...response, data };
+    return response;
   };
 
   return (
@@ -127,57 +91,8 @@ function ModqueueByCommunity({ community }: { community?: Community }) {
   );
 }
 
-function convertReportToPostCommentView(
-  report: CommentReportView | PostReportView,
-): PostCommentItem {
-  switch (true) {
-    case "comment_report" in report:
-      return convertCommentReportToComment(report);
-    case "post_report" in report:
-      return convertPostReportViewToPostView(report);
-    default:
-      throw new Error("Invalid report");
-  }
-}
-
-function convertPostReportViewToPostView(postReport: PostReportView): PostView {
-  return {
-    ...postReport,
-    creator: postReport.post_creator,
-
-    // `banned_from_community` is the viewer's ban state for this community,
-    // which isn't part of `PostReportView` (it tracks the *target's* ban
-    // state via `creator_banned_from_community` instead). See lemmy/lemmy#4200.
-    banned_from_community: false,
-  };
-}
-
-function convertCommentReportToComment(
-  commentReport: CommentReportView,
-): CommentView {
-  return {
-    ...commentReport,
-    creator: commentReport.comment_creator,
-
-    // The below is mocked because properties are not available.
-    // See: https://github.com/LemmyNet/lemmy/issues/4200
-    banned_from_community: false,
-  };
-}
-
 const ModqueueContext = createContext(false);
 
 export function useInModqueue() {
   return use(ModqueueContext);
-}
-
-function getUniqueReportId(report: CommentReportView | PostReportView): string {
-  switch (true) {
-    case "comment_report" in report:
-      return `comment-${report.comment_report.id}`;
-    case "post_report" in report:
-      return `post-${report.post_report.id}`;
-    default:
-      throw new Error("Invalid report");
-  }
 }

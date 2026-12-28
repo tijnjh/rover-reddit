@@ -1,6 +1,8 @@
-import { chunk } from "es-toolkit";
+import { chunk, clamp } from "es-toolkit";
 import {
+  BanFromCommunity,
   BaseClient,
+  CommentReport,
   CommentView,
   GetComments,
   GetPosts,
@@ -12,6 +14,7 @@ import {
   NotificationView,
   PageCursor,
   Post,
+  PostReport,
   PostView,
   ProviderCapabilities,
   providerCapabilities,
@@ -55,6 +58,7 @@ import {
   RedditUploadLease,
   RedditUser,
   RedditUserList,
+  Reported,
   Thing,
 } from "./types";
 
@@ -90,13 +94,10 @@ const unsupported = async (): Promise<never> => {
 
 const supported: ProviderCapabilities = Object.freeze({
   ...providerCapabilities.lemmyv0,
-  banFromCommunity: false,
   blockInstance: false,
-  createPrivateMessageReport: false,
   deleteImage: false,
   editCommunityNotifications: false,
   editPostNotifications: false,
-  featurePost: false,
   getCaptcha: false,
   getFederatedInstances: false,
   getModlog: false,
@@ -1349,9 +1350,21 @@ export default class RedditClient extends BaseClient {
     };
   }
 
-  createPrivateMessageReport = unsupported;
-
   // MARK: Moderation and reports
+
+  async createPrivateMessageReport(payload: {
+    private_message_id: number;
+    reason: string;
+  }) {
+    const thing_id = recall("message", payload.private_message_id);
+    if (!thing_id) throw new UnsupportedError("Unknown message");
+
+    await this.act("/api/report", {
+      api_type: "json",
+      thing_id,
+      reason: payload.reason,
+    });
+  }
 
   async createPostReport(payload: { post_id: number; reason: string }) {
     await this.act("/api/report", {
@@ -1369,19 +1382,52 @@ export default class RedditClient extends BaseClient {
     });
   }
 
-  async removePost(payload: { post_id: number; removed: boolean }) {
-    await this.act(payload.removed ? "/api/remove" : "/api/approve", {
-      id: `t3_${this.postId36(payload.post_id)}`,
+  /** Reddit gives removal reasons as a comment made by a moderator */
+  private async giveRemovalReason(thing_id: string, text: string) {
+    const response = await this.http.post<{
+      json: { data: { things: Thing<"t1", RedditComment>[] } };
+    }>("/api/comment", { api_type: "json", thing_id, text });
+
+    await this.act("/api/distinguish", {
+      api_type: "json",
+      id: response.json.data.things[0]!.data.name,
+      how: "yes",
+      sticky: thing_id.startsWith("t3_") || undefined,
     });
+  }
+
+  private async remove(id: string, removed: boolean, reason?: string) {
+    if (!removed) return this.act("/api/approve", { id });
+
+    await this.act("/api/remove", { id, spam: false });
+    if (reason?.trim()) await this.giveRemovalReason(id, reason.trim());
+  }
+
+  async removePost(payload: {
+    post_id: number;
+    removed: boolean;
+    reason?: string;
+  }) {
+    await this.remove(
+      `t3_${this.postId36(payload.post_id)}`,
+      payload.removed,
+      payload.reason,
+    );
     const view = await this.fetchLink(payload.post_id);
     view.post.removed = payload.removed;
     return { post_view: view };
   }
 
-  async removeComment(payload: { comment_id: number; removed: boolean }) {
-    await this.act(payload.removed ? "/api/remove" : "/api/approve", {
-      id: `t1_${this.commentId36(payload.comment_id)}`,
-    });
+  async removeComment(payload: {
+    comment_id: number;
+    removed: boolean;
+    reason?: string;
+  }) {
+    await this.remove(
+      `t1_${this.commentId36(payload.comment_id)}`,
+      payload.removed,
+      payload.reason,
+    );
     const view = await this.fetchComment(payload.comment_id);
     view.comment.removed = payload.removed;
     return { comment_view: view };
@@ -1394,6 +1440,100 @@ export default class RedditClient extends BaseClient {
     const view = await this.fetchLink(payload.post_id);
     view.post.locked = payload.locked;
     return { post_view: view };
+  }
+
+  async featurePost(payload: { post_id: number; featured: boolean }) {
+    await this.act("/api/set_subreddit_sticky", {
+      api_type: "json",
+      id: `t3_${this.postId36(payload.post_id)}`,
+      state: payload.featured,
+    });
+    const view = await this.fetchLink(payload.post_id);
+    view.post.featured_community = payload.featured;
+    return { post_view: view };
+  }
+
+  async banFromCommunity(payload: BanFromCommunity) {
+    const name = this.userName(payload.person_id);
+    const relationship = { api_type: "json", name, type: "banned" };
+    const sub = `/r/${this.subredditName(payload.community_id)}`;
+
+    if (payload.ban)
+      await this.act(`${sub}/api/friend`, {
+        ...relationship,
+        // In days, up to 999. Without it the ban is permanent.
+        duration: payload.expires_at
+          ? clamp(
+              Math.ceil((payload.expires_at - Date.now() / 1_000) / 86_400),
+              1,
+              999,
+            )
+          : undefined,
+        ban_reason: payload.reason?.slice(0, 100),
+        ban_message: payload.reason,
+      });
+    else await this.act(`${sub}/api/unfriend`, relationship);
+  }
+
+  /** What's waiting for a moderator: reported and held back content */
+  async getModqueue(payload: {
+    community_name?: string;
+    limit?: number;
+    page_cursor?: PageCursor;
+  }) {
+    return this.userContent(
+      `/r/${payload.community_name ?? "mod"}/about/modqueue`,
+      {
+        limit: limitOf(payload.limit),
+        after: after(payload.page_cursor),
+      },
+    );
+  }
+
+  /** Open reports in every subreddit the user moderates */
+  async getReports() {
+    const posts: PostReport[] = [];
+    const comments: CommentReport[] = [];
+    let cursor: string | undefined;
+
+    for (let page = 0; page < 10; page++) {
+      const listing = await this.http.get<Listing<ContentThing>>(
+        "/r/mod/about/reports",
+        { limit: 100, after: cursor },
+      );
+
+      for (const thing of listing.data.children) {
+        const { data } = thing;
+
+        for (const reason of reportReasons(data)) {
+          const report = {
+            id: posts.length + comments.length,
+            creator_id: 0,
+            published_at: new Date(data.created_utc * 1_000).toISOString(),
+            reason,
+            resolved: false,
+          };
+
+          if (thing.kind === "t3")
+            posts.push({
+              ...report,
+              post_id: toNumericId(data.id),
+              original_post_name: thing.data.title,
+            });
+          else
+            comments.push({
+              ...report,
+              comment_id: toNumericId(data.id),
+              original_comment_text: thing.data.body,
+            });
+        }
+      }
+
+      cursor = nextPage(listing);
+      if (!cursor) break;
+    }
+
+    return { posts, comments };
   }
 
   async distinguishComment(payload: {
@@ -1410,8 +1550,6 @@ export default class RedditClient extends BaseClient {
     return { comment_view: view };
   }
 
-  banFromCommunity = unsupported;
-  featurePost = unsupported;
   getModlog = unsupported;
   resolveCommentReport = unsupported;
   listCommentReports = unsupported;
@@ -1419,6 +1557,16 @@ export default class RedditClient extends BaseClient {
   listReports = unsupported;
   resolvePostReport = unsupported;
   deleteImage = unsupported;
+}
+
+/** Users' reports are grouped by reason, moderators' reports are by name */
+function reportReasons({ user_reports = [], mod_reports = [] }: Reported) {
+  return [
+    ...user_reports.flatMap(([reason, count]) =>
+      Array.from({ length: count }, () => reason),
+    ),
+    ...mod_reports.map(([reason]) => reason),
+  ].map((reason) => reason || "No reason given");
 }
 
 const voteValue = (isUpvote: boolean | undefined) =>

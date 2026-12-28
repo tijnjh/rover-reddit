@@ -29,7 +29,7 @@ import {
 import useAppToast from "#/helpers/useAppToast";
 import store, { useAppDispatch } from "#/store";
 
-import { reportsByCommentIdSelector, resolveCommentReport } from "./modSlice";
+import { reportsByCommentIdSelector } from "./modSlice";
 import { getCanModerate } from "./useCanModerate";
 import { stringifyReports } from "./usePostModActions";
 
@@ -82,13 +82,13 @@ export default function useCommentModActions(commentView: CommentView) {
             })();
           },
         },
-        !comment.removed && reports?.length
+        !comment.removed
           ? {
               text: "Approve",
               icon: checkmarkCircleOutline,
               handler: () => {
                 (async () => {
-                  await dispatch(resolveCommentReport(comment.id));
+                  await dispatch(modRemoveComment(comment, false));
 
                   presentToast(commentApproved);
                 })();

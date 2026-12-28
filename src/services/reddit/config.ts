@@ -12,6 +12,7 @@ export const SCOPES = [
   "edit",
   "flair",
   "history",
+  "modcontributors",
   "modposts",
   "mysubreddits",
   "privatemessages",

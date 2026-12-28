@@ -49,6 +49,11 @@ export const commentSlice = createSlice({
           state.commentVotesById[comment.comment.id] = comment.my_vote as
             1 | -1;
 
+        // Moderators still get to see what was removed
+        if (comment.comment.removed && comment.comment.content !== "[removed]")
+          state.commentContentById[comment.comment.id] ??=
+            comment.comment.content;
+
         if (comment.saved) {
           state.commentSavedById[comment.comment.id] = comment.saved;
         }
@@ -212,14 +217,14 @@ export const modRemoveComment =
   };
 
 export const modNukeCommentChain =
-  (commentId: number, reason?: string) =>
+  (rootId: number, reason?: string) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
     const client = clientSelector(getState());
 
     if (!client) throw new Error("Not authorized");
 
     const { data: comments } = await client.getComments({
-      parent_id: commentId,
+      parent_id: rootId,
       max_depth: 100,
     });
 
@@ -232,7 +237,8 @@ export const modNukeCommentChain =
         const comment = await client.removeComment({
           comment_id: commentId,
           removed: true,
-          reason,
+          // Given once, instead of below every comment
+          reason: commentId === rootId ? reason : undefined,
         });
 
         dispatch(mutatedComment(comment.comment_view));

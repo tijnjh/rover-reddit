@@ -1,10 +1,6 @@
 import { useIonActionSheet } from "@ionic/react";
 import { compact } from "es-toolkit";
-import {
-  chatbubbleOutline,
-  fileTrayFullOutline,
-  footstepsOutline,
-} from "ionicons/icons";
+import { chatbubbleOutline, fileTrayFullOutline } from "ionicons/icons";
 import { CommunityView } from "threadiverse";
 
 import { getFeedUrlName } from "#/features/community/mod/ModActions";
@@ -46,19 +42,6 @@ export default function useModZoneActions(props: UseModZoneActionsProps) {
                 "communityHandle" in props
                   ? `/c/${props.communityHandle}/modqueue`
                   : `/${getFeedUrlName(props.type)}/modqueue`,
-              ),
-            );
-          },
-        },
-        {
-          text: "Mod Log",
-          icon: footstepsOutline,
-          handler: () => {
-            router.push(
-              buildGeneralBrowseLink(
-                "communityHandle" in props
-                  ? `/c/${props.communityHandle}/log`
-                  : `/${getFeedUrlName(props.type)}/log`,
               ),
             );
           },
