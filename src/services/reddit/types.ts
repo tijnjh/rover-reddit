@@ -73,6 +73,7 @@ export interface RedditLink extends AuthorFlair {
   gallery_data?: { items: { media_id: string; caption?: string }[] };
   media_metadata?: RedditMediaMetadata | null;
   preview?: { images: { source: RedditImage }[] };
+  crosspost_parent_list?: RedditLink[];
   media?: { reddit_video?: { fallback_url: string; hls_url?: string } } | null;
 }
 

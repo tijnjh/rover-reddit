@@ -229,7 +229,9 @@ export function post(link: RedditLink): Post {
   remember("post", id, link.id);
   rememberEmbeddedMedia(link.media_metadata);
 
-  const { extraBody, ...urls } = media(link);
+  // Crossposts leave galleries and videos to the original
+  const original = link.crosspost_parent_list?.[0];
+  const { extraBody, ...urls } = media(original ?? link);
   const body = [convertMarkdown(link.selftext || ""), extraBody]
     .filter(Boolean)
     .join("\n\n");
@@ -254,6 +256,7 @@ export function post(link: RedditLink): Post {
     authorFlair: authorFlair(link),
     spoiler: link.spoiler,
     archived: link.archived,
+    crosspostUrl: original && `${WEB}${original.permalink}`,
     scoreHidden: link.hide_score,
     upvoteRatio: ratio,
     body: body || undefined,

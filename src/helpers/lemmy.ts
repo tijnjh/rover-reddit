@@ -322,6 +322,7 @@ const CROSS_POST_REGEX =
   /^[cC]ross-posted from:\s+(https:\/\/(?:[0-9a-z-]+\.?)+\/post\/[0-9]+)/;
 
 export function getCrosspostUrl(post: Post): string | undefined {
+  if (post.crosspostUrl) return post.crosspostUrl;
   if (!post.body) return;
 
   const matches = post.body.match(CROSS_POST_REGEX);

@@ -31,6 +31,7 @@ declare module "threadiverse" {
     scoreHidden?: boolean;
     upvoteRatio?: number;
     archived?: boolean;
+    crosspostUrl?: string;
     suggestedSort?: (typeof commentSorts)[keyof typeof commentSorts];
   }
 }
