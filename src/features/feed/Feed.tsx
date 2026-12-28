@@ -1,6 +1,7 @@
 import {
   IonRefresher,
   IonRefresherContent,
+  IonSpinner,
   RefresherCustomEvent,
 } from "@ionic/react";
 import { differenceBy } from "es-toolkit";
@@ -29,6 +30,8 @@ import EndPost, { EndPostProps } from "./endItems/EndPost";
 import FeedLoadMoreFailed from "./endItems/FeedLoadMoreFailed";
 import FetchMore from "./endItems/FetchMore";
 import { getScrolledPastRange, useRangeChange } from "./useRangeChange";
+
+import styles from "./Feed.module.css";
 
 const ABORT_REASON_UNMOUNT = "unmount";
 
@@ -343,6 +346,8 @@ export default function Feed<I>({
           key="footer"
         />
       );
+    else if (loading && !filteredItems.length)
+      return <IonSpinner className={styles.searching} key="footer" />;
     else if (!infiniteScrolling)
       return (
         <FetchMore

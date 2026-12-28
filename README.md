@@ -27,6 +27,7 @@ The web build reaches Reddit through a same-origin `/_reddit/` proxy, configured
 
 - Not available: video uploads, modlog, modmail, comment search, registration, restoring deleted content.
 - Subreddit filters and "Hide all NSFW" are stored on the device, per account. Reddit only lets approved apps block people; when it refuses, Rover hides them on the device instead.
+- Reddit has no search for saved or hidden posts. Rover looks through them as they load, and Reddit only lists the latest 1,000 or so.
 - Vote counts are Reddit's fuzzed score; downvotes are estimated from the upvote ratio.
 - Video sound comes from Reddit's HLS stream (through hls.js outside Apple browsers). Saved videos are silent.
 - The `ios/`, `android/`, `src-tauri/` and store metadata folders are still Voyager's and have not been adapted.

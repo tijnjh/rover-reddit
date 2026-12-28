@@ -30,6 +30,7 @@ export default function ProfileFeedHiddenPostsPage() {
       label="Hidden Posts"
       fetchFn={fetchFn}
       filterFn={filterFn}
+      searchable
       sortComponent={
         <IonButton onClick={() => resetHiddenPosts()} color="danger">
           Reset

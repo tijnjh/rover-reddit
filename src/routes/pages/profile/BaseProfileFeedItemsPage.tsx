@@ -1,5 +1,11 @@
-import { IonButtons, IonTitle, IonToolbar } from "@ionic/react";
-import { IonBackButton } from "@ionic/react";
+import {
+  IonBackButton,
+  IonButtons,
+  IonSearchbar,
+  IonTitle,
+  IonToolbar,
+} from "@ionic/react";
+import { useCallback, useState } from "react";
 
 import { FetchFn } from "#/features/feed/Feed";
 import PostCommentFeed, {
@@ -11,21 +17,34 @@ import { useBuildGeneralBrowseLink } from "#/helpers/routes";
 import useRequiredParams from "#/helpers/useRequiredParams";
 import FeedContent from "#/routes/pages/shared/FeedContent";
 
+import matchesQuery from "./matchesQuery";
+
 interface BaseProfileFeedItemsPageProps {
   label: string;
   fetchFn: FetchFn<PostCommentItem>;
   filterFn?: (item: PostCommentItem) => boolean;
   sortComponent?: React.ReactNode;
+
+  /** Reddit can't search these lists, so look through them as they load */
+  searchable?: boolean;
 }
 
 export default function BaseProfileFeedItemsPage({
   fetchFn,
-  filterFn,
+  filterFn: baseFilterFn,
   sortComponent,
   label,
+  searchable,
 }: BaseProfileFeedItemsPageProps) {
   const buildGeneralBrowseLink = useBuildGeneralBrowseLink();
   const { handle } = useRequiredParams<{ handle: string }>();
+  const [query, setQuery] = useState("");
+
+  const filterFn = useCallback(
+    (item: PostCommentItem) =>
+      (baseFilterFn?.(item) ?? true) && matchesQuery(item, query.trim()),
+    [baseFilterFn, query],
+  );
 
   return (
     <AppPage>
@@ -47,6 +66,16 @@ export default function BaseProfileFeedItemsPage({
         <PostCommentFeed
           fetchFn={fetchFn}
           filterFn={filterFn}
+          header={
+            searchable ? (
+              <IonSearchbar
+                placeholder={`Search ${label}`}
+                value={query}
+                debounce={250}
+                onIonInput={(e) => setQuery(e.detail.value ?? "")}
+              />
+            ) : undefined
+          }
           filterHiddenPosts={false}
           filterKeywordsAndWebsites={false}
         />

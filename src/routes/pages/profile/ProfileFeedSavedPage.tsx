@@ -26,5 +26,7 @@ export default function ProfileFeedSavedPage() {
     );
   };
 
-  return <BaseProfileFeedItemsPage label="Saved" fetchFn={fetchFn} />;
+  return (
+    <BaseProfileFeedItemsPage label="Saved" fetchFn={fetchFn} searchable />
+  );
 }
