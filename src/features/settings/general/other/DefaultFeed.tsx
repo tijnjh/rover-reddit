@@ -80,6 +80,16 @@ export default function DefaultFeed() {
         [ODefaultFeedType.Community]: pinOutline,
         [ODefaultFeedType.Moderating]: shieldCheckmarkOutline,
       }}
+      getOptionLabel={(option) => {
+        switch (option) {
+          case ODefaultFeedType.Local:
+            return "Popular";
+          case ODefaultFeedType.CommunityList:
+            return "Subreddit List";
+          case ODefaultFeedType.Community:
+            return "Subreddit";
+        }
+      }}
       getSelectedLabel={(option) => {
         if (option === ODefaultFeedType.CommunityList) return "List";
         if (option === ODefaultFeedType.Community)

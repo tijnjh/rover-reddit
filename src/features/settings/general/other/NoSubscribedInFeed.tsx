@@ -16,7 +16,7 @@ export default function NoSubscribedInFeed() {
         checked={noSubscribedInFeed}
         onIonChange={(e) => dispatch(setNoSubscribedInFeed(e.detail.checked))}
       >
-        No Subscribed in All/Local
+        No Subscribed in All/Popular
       </IonToggle>
     </IonItem>
   );

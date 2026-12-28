@@ -24,7 +24,7 @@ export default function ConfirmLeaveFeedPrompt() {
           dispatch(setConfirmLeaveFeedPrompt(e.detail.checked))
         }
       >
-        Confirm Back from Home/All/Local
+        Confirm Back from Home/All/Popular
       </IonToggle>
     </IonItem>
   );

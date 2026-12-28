@@ -18,7 +18,7 @@ export default function SubscribedIcon() {
       setSelected={setSubscribedIcon}
       options={OShowSubscribedIcon}
       getOptionLabel={(option) => {
-        if (option === OShowSubscribedIcon.OnlyAllLocal) return "All/Local";
+        if (option === OShowSubscribedIcon.OnlyAllLocal) return "All/Popular";
         return startCase(option);
       }}
     />
