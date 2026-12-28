@@ -1,11 +1,15 @@
 import { IonTabBar } from "@ionic/react";
 import { ComponentProps, useRef } from "react";
 
+import { cx } from "#/helpers/css";
+import { useAppSelector } from "#/store";
+
 import InboxTabButton from "./tabs/buttons/InboxTabButton";
 import PostsTabButton from "./tabs/buttons/PostsTabButton";
 import ProfileTabButton from "./tabs/buttons/ProfileTabButton";
 import SearchTabButton from "./tabs/buttons/SearchTabButton";
 import SettingsTabButton from "./tabs/buttons/SettingsTabButton";
+import useHideOnScroll from "./useHideOnScroll";
 
 import styles from "./TabBar.module.css";
 
@@ -21,6 +25,9 @@ export default function TabBar(
   >,
 ) {
   const longPressedRef = useRef(false);
+  const hidden = useHideOnScroll(
+    useAppSelector((state) => state.settings.general.hideBarsOnScroll),
+  );
 
   const resetLongPress = () => {
     longPressedRef.current = false;
@@ -33,7 +40,7 @@ export default function TabBar(
   return (
     <IonTabBar
       {...props}
-      className={styles.tabBar}
+      className={cx(styles.tabBar, hidden && styles.hidden)}
       onClick={resetLongPress}
       onTouchEnd={(e) => {
         // stop keyboard closing when search input has text on search tab press up

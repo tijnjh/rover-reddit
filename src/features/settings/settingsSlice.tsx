@@ -187,6 +187,7 @@ export interface SettingsState {
     preferNativeApps: boolean;
     defaultFeed: DefaultFeedType | undefined;
     confirmLeaveFeedPrompt: boolean;
+    hideBarsOnScroll: boolean;
     noSubscribedInFeed: boolean;
     thumbnailinatorEnabled: boolean;
     defaultShare: PostCommentShareType;
@@ -302,6 +303,7 @@ const baseState: SettingsState = {
         ? OPostCommentShareType.DeepLink
         : OPostCommentShareType.Local,
     enableHapticFeedback: true,
+    hideBarsOnScroll: false,
     linkHandler: OLinkHandlerType.InApp,
     media: {
       hideAltText: false,
@@ -509,6 +511,10 @@ export const settingsSlice = createSlice({
     setHideAltText(state, action: PayloadAction<boolean>) {
       state.general.media.hideAltText = action.payload;
       db.setSetting("hide_alt_text", action.payload);
+    },
+    setHideBarsOnScroll(state, action: PayloadAction<boolean>) {
+      state.general.hideBarsOnScroll = action.payload;
+      db.setSetting("hide_bars_on_scroll", action.payload);
     },
     setHighlightNewAccount(state, action: PayloadAction<boolean>) {
       state.general.comments.highlightNewAccount = action.payload;
@@ -927,6 +933,7 @@ export const {
   setFilteredWebsites,
   setFontSizeMultiplier,
   setHideAltText,
+  setHideBarsOnScroll,
   setHighlightNewAccount,
   setHighlightNewComments,
   setInfiniteScrolling,
@@ -1051,6 +1058,7 @@ function hydrateStateWithGlobalSettings(
       confirmLeaveFeedPrompt: settings.confirm_leave_feed_prompt,
       defaultShare: settings.default_share,
       enableHapticFeedback: settings.enable_haptic_feedback,
+      hideBarsOnScroll: settings.hide_bars_on_scroll,
       linkHandler: settings.link_handler,
       media: {
         hideAltText: settings.hide_alt_text,

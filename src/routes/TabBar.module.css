@@ -1,4 +1,12 @@
 .tabBar {
+  transition:
+    transform 0.25s ease-out,
+    visibility 0s;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
   @media (orientation: landscape) and (max-height: 450px) {
     height: 36px;
 
@@ -23,4 +31,16 @@
       }
     }
   }
+}
+
+/* Out of the layout, so the list behind it gets the space right away */
+.hidden {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+
+  transform: translateY(100%);
+  visibility: hidden;
+  transition-delay: 0s, 0.25s;
 }

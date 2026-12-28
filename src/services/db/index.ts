@@ -55,6 +55,7 @@ export interface GlobalSettingValueTypes {
   filtered_keywords: string[];
   filtered_websites: string[];
   hide_alt_text: boolean;
+  hide_bars_on_scroll: boolean;
   highlight_new_account: boolean;
   highlight_new_comments: boolean;
   infinite_scrolling: boolean;
@@ -180,6 +181,7 @@ export const ALL_GLOBAL_SETTINGS = arrayOfAll<keyof GlobalSettingValueTypes>()([
   "never_show_read_posts",
   "votes_theme",
   "hide_alt_text",
+  "hide_bars_on_scroll",
   "show_controls_on_open",
   "default_share",
   "default_search_sort_by_feed",

@@ -7,6 +7,7 @@ import ClearCache from "./ClearCache";
 import ConfirmLeaveFeedPrompt from "./ConfirmLeaveFeedPrompt";
 import DefaultFeed from "./DefaultFeed";
 import Haptics from "./Haptics";
+import HideBarsOnScroll from "./HideBarsOnScroll";
 import LinkHandler from "./LinkHandler";
 import NoSubscribedInFeed from "./NoSubscribedInFeed";
 import OpenNativeApps from "./OpenNativeApps";
@@ -27,6 +28,7 @@ export default function Other() {
         <OpenNativeApps />
         <ProfileTabLabel />
         <Haptics />
+        <HideBarsOnScroll />
         <NoSubscribedInFeed />
         <Share />
         <Thumbnailinator />
