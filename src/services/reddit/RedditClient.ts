@@ -23,8 +23,14 @@ import {
   UnsupportedError,
 } from "threadiverse";
 
-import platformFetch from "../platformFetch";
+import uploadForm, { UploadOptions } from "../uploadForm";
 import { revokeSession } from "./auth";
+import {
+  findUploads,
+  hasHostedImages,
+  restoreUploads,
+  separateUploads,
+} from "./commentImages";
 import { flattenComments, flattenMoreChildren } from "./comments";
 import { REDDIT_INSTANCE, uploadBase, UPLOADS } from "./config";
 import {
@@ -564,7 +570,7 @@ export default class RedditClient extends BaseClient {
     return rules.map((rule) => rule.violation_reason || rule.short_name);
   }
 
-  async uploadImage({ image }: { image: File }) {
+  async uploadImage({ image, ...options }: { image: File } & UploadOptions) {
     this.me();
     if (!image.type.startsWith("image/"))
       throw new UnsupportedError("Reddit only lets Rover upload images");
@@ -573,6 +579,7 @@ export default class RedditClient extends BaseClient {
       "/api/media/asset.json",
       // With a `filepath`, listings say the image failed, even though it's fine
       { mimetype: image.type },
+      options.signal,
     );
     const { fields } = "args" in lease ? lease.args : lease;
 
@@ -580,15 +587,16 @@ export default class RedditClient extends BaseClient {
     for (const { name, value } of fields) form.append(name, value);
     form.append("file", image);
 
-    const response = await platformFetch(uploadBase(), {
-      method: "POST",
-      body: form,
-      credentials: "omit",
-    });
-    if (!response.ok) throw new RedditError("upload_failed", response.status);
+    const status = await uploadForm(uploadBase(), form, options);
+    if (status < 200 || status >= 300)
+      throw new RedditError("upload_failed", status);
 
     const key = fields.find(({ name }) => name === "key")!.value;
-    return { url: `${UPLOADS}/${key}`, filename: image.name };
+    return {
+      url: `${UPLOADS}/${key}`,
+      filename: image.name,
+      mediaId: lease.asset?.asset_id ?? key.split("/").at(-1)!,
+    };
   }
 
   async editPost(
@@ -804,20 +812,48 @@ export default class RedditClient extends BaseClient {
     };
   }
 
+  /** Markdown, or rich text if there are images in it */
+  private async commentBody(markdown: string): Promise<Params> {
+    const uploads = findUploads(markdown);
+    if (!uploads.length) return { text: markdown };
+
+    const { output } = await this.http.post<{ output: unknown }>(
+      "/api/convert_rte_body_format",
+      { output_mode: "rtjson", markdown_text: separateUploads(markdown) },
+    );
+    const richtext_json = JSON.stringify(output) ?? "";
+    if (!uploads.every((id) => richtext_json.includes(`"id":"${id}"`)))
+      throw new RedditError("image_lost");
+
+    return { richtext_json };
+  }
+
   async createComment(payload: Parameters<BaseClient["createComment"]>[0]) {
     this.me();
     const postId = this.postId36(payload.post_id);
-    const response = await this.http.post<{
-      json: { data: { things: Thing<"t1", RedditComment>[] } };
-    }>("/api/comment", {
-      api_type: "json",
-      thing_id: payload.parent_id
-        ? `t1_${this.commentId36(payload.parent_id)}`
-        : `t3_${postId}`,
-      text: toRedditMarkdown(payload.content),
-    });
+    const post = async () => {
+      // Reddit answers rich text with just the comment
+      const response = await this.http.post<
+        | RedditComment
+        | { json: { data: { things: Thing<"t1", RedditComment>[] } } }
+      >("/api/comment", {
+        api_type: "json",
+        thing_id: payload.parent_id
+          ? `t1_${this.commentId36(payload.parent_id)}`
+          : `t3_${postId}`,
+        ...(await this.commentBody(toRedditMarkdown(payload.content))),
+      });
+      return "json" in response ? response.json.data.things[0]!.data : response;
+    };
 
-    const created = response.json.data.things[0]!.data;
+    const [created, parentPost] = await Promise.all([
+      post(),
+      // Not worth telling that posting failed when it didn't
+      this.fetchLink(payload.post_id).then(
+        (view) => view.post,
+        () => undefined,
+      ),
+    ]);
     const parentPath = payload.parent_id
       ? (this.knownPath(payload.parent_id) ?? `0.${payload.parent_id}`)
       : "0";
@@ -825,7 +861,7 @@ export default class RedditClient extends BaseClient {
     return {
       comment_view: commentView(created, {
         path: `${parentPath}.${toNumericId(created.id)}`,
-        parentPost: (await this.fetchLink(payload.post_id)).post,
+        parentPost,
       }),
     };
   }
@@ -833,14 +869,26 @@ export default class RedditClient extends BaseClient {
   async editComment(payload: { comment_id: number; content?: string }) {
     const text = toRedditMarkdown(payload.content ?? "");
     const thing_id = `t1_${this.commentId36(payload.comment_id)}`;
+
+    const existing = hasHostedImages(text)
+      ? await this.commentMediaIds(thing_id)
+      : [];
     await this.act("/api/editusertext", {
       api_type: "json",
       thing_id,
-      text,
+      ...(await this.commentBody(restoreUploads(text, existing))),
     });
     const view = await this.fetchComment(payload.comment_id);
     view.comment.content = convertMarkdown(text);
     return { comment_view: view };
+  }
+
+  private async commentMediaIds(id: string) {
+    const { data } = await this.http.get<Listing<Thing<"t1", RedditComment>>>(
+      "/api/info",
+      { id },
+    );
+    return Object.keys(data.children[0]?.data.media_metadata ?? {});
   }
 
   /** Unlike `likeComment`, this doesn't depend on looking up the comment */

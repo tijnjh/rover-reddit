@@ -5,6 +5,7 @@ import useAppToast from "#/helpers/useAppToast";
 import { useAppDispatch } from "#/store";
 
 import { useTemporarySelectedAccount } from "./modal/contents/TemporarySelectedAccountContext";
+import { getUploadErrorMessage } from "./uploadErrorMessage";
 import { uploadImage, UploadImageContext } from "./uploadImageSlice";
 
 export default function useUploadImage(context: UploadImageContext) {
@@ -15,27 +16,14 @@ export default function useUploadImage(context: UploadImageContext) {
 
   return {
     jsx: <IonLoading isOpen={imageUploading} message="Uploading image..." />,
-    uploadImage: async (image: File, toMarkdown = false) => {
+    uploadImage: async (image: File) => {
       setImageUploading(true);
 
-      let imageUrl: string;
-
       try {
-        imageUrl = await dispatch(uploadImage(image, context, account));
+        return await dispatch(uploadImage(image, context, account));
       } catch (error) {
-        const message = (() => {
-          if (error instanceof Error) {
-            if (error.message.startsWith("NetworkError"))
-              return "Issue with network connectivity, or upload was too large";
-
-            return error.message;
-          }
-
-          return "Unknown error";
-        })();
-
         presentToast({
-          message: `Problem uploading image: ${message}. Please try again.`,
+          message: `Problem uploading image: ${getUploadErrorMessage(error)}. Please try again.`,
           color: "danger",
           fullscreen: true,
           duration: 5_000,
@@ -45,10 +33,6 @@ export default function useUploadImage(context: UploadImageContext) {
       } finally {
         setImageUploading(false);
       }
-
-      if (toMarkdown) return `![](${imageUrl})`;
-
-      return imageUrl;
     },
   };
 }

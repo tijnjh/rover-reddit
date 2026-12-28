@@ -35,7 +35,7 @@ function createClient(supported = true) {
 
 function createImage(delete_token?: string) {
   return {
-    _context: "body" as const,
+    _context: "post-content" as const,
     _handle: owner.handle,
     delete_token,
     url: "https://piefed.example/media/image.webp",

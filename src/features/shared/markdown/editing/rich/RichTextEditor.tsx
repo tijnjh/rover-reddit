@@ -6,6 +6,7 @@ import {
   useState,
 } from "react";
 
+import AttachmentList from "#/features/shared/markdown/editing/attachments/AttachmentList";
 import { preventModalSwipeOnTextSelection } from "#/helpers/ionic";
 
 import { EditorProps } from "../Editor";
@@ -76,6 +77,7 @@ function RichTextEditorInstance({
   onChange,
   onSubmit,
   onDismiss,
+  attachments,
   children,
   ref,
 }: RichTextEditorInstanceProps) {
@@ -86,8 +88,8 @@ function RichTextEditorInstance({
 
   useImperativeHandle(ref, () => controller, [controller]);
 
-  const { jsx, onPaste, onDropCapture, onDragOver, onKeyDown, onKeyUp } =
-    useEditorBodyHandlers(controller, { onSubmit, onDismiss });
+  const { onPaste, onDropCapture, onDragOver, onKeyDown, onKeyUp } =
+    useEditorBodyHandlers(controller, { onSubmit, onDismiss, attachments });
 
   // Rendered as an HTML string via dangerouslySetInnerHTML (not React child
   // elements) so React never reconciles nodes inside the contenteditable — the
@@ -96,7 +98,7 @@ function RichTextEditorInstance({
   const rendered = useMemo(() => decorateMarkdownToHtml(text), [text]);
 
   return (
-    <EditorFrame controller={controller} text={text} uploadProgress={jsx}>
+    <EditorFrame controller={controller} text={text} attachments={attachments}>
       <div
         ref={setHost}
         className={styles.editor}
@@ -111,6 +113,7 @@ function RichTextEditorInstance({
         spellCheck
         dangerouslySetInnerHTML={{ __html: rendered }}
       />
+      <AttachmentList attachments={attachments} controller={controller} />
       {children}
     </EditorFrame>
   );

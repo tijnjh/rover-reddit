@@ -3,6 +3,7 @@ import { Dispatch, SetStateAction } from "react";
 import useTextRecovery from "#/helpers/useTextRecovery";
 import { useAppSelector } from "#/store";
 
+import { Attachments } from "./attachments/useAttachments";
 import { EditorController } from "./controller";
 import PlainTextEditor from "./PlainTextEditor";
 import RichTextEditor from "./rich/RichTextEditor";
@@ -13,6 +14,9 @@ export interface EditorProps {
   onSubmit?: () => unknown;
   canRecoverText?: boolean;
   onDismiss?: () => void;
+
+  /** Undefined when what's being written can't have images */
+  attachments?: Attachments;
 
   children?: React.ReactNode;
 

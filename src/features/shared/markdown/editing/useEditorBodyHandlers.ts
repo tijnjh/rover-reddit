@@ -1,15 +1,16 @@
 import { ClipboardEvent, DragEvent, KeyboardEvent } from "react";
 
 import { useOnPaste } from "#/helpers/clipboard";
+import useAppToast from "#/helpers/useAppToast";
 
+import { Attachments } from "./attachments/useAttachments";
 import { EditorController } from "./controller";
 import { continueListOnEnter } from "./listContinuation";
-import useEditorHelpers from "./useEditorHelpers";
-import useUploadImage from "./useUploadImage";
 
-interface EditorKeyboardActions {
+interface EditorBodyOptions {
   onSubmit?: () => unknown;
   onDismiss?: () => void;
+  attachments?: Attachments;
 }
 
 /**
@@ -22,10 +23,9 @@ interface EditorKeyboardActions {
  */
 export default function useEditorBodyHandlers(
   controller: EditorController,
-  { onSubmit, onDismiss }: EditorKeyboardActions = {},
+  { onSubmit, onDismiss, attachments }: EditorBodyOptions = {},
 ) {
-  const { insertBlock } = useEditorHelpers(controller);
-  const { uploadImage, jsx } = useUploadImage("body");
+  const presentToast = useAppToast();
   const { onKeyUpDown, onPaste: onPasteMarkdown } = useOnPaste(
     "markdown",
     (text) => {
@@ -34,22 +34,25 @@ export default function useEditorBodyHandlers(
     },
   );
 
-  async function onReceivedImage(image: File) {
-    // Snapshot the caret *before* the async upload: the rich editor's
-    // contenteditable loses its selection on blur, and the freeze survives it
-    // (the same path the toolbar's image button uses). No-op for the textarea,
-    // which keeps its selection natively.
-    controller.snapshotSelection();
-    const markdown = await uploadImage(image, true);
-    controller.focus();
-    insertBlock(markdown);
+  function onReceivedFiles(files: File[]) {
+    if (attachments) {
+      attachments.add(files);
+      controller.focus();
+      return;
+    }
+
+    presentToast({
+      message: "Reddit only takes images in comments and photo posts.",
+      color: "warning",
+      fullscreen: true,
+    });
   }
 
   function onPaste(e: ClipboardEvent) {
-    const image = e.clipboardData.files?.[0];
-    if (image) {
+    const files = [...(e.clipboardData.files ?? [])];
+    if (files.length) {
       e.preventDefault();
-      onReceivedImage(image);
+      onReceivedFiles(files);
       return;
     }
     // Plain/rich text → markdown. `onPasteMarkdown` preventDefaults + inserts via
@@ -58,9 +61,10 @@ export default function useEditorBodyHandlers(
   }
 
   function onDropCapture(e: DragEvent) {
-    const image = e.dataTransfer.files[0];
-    if (!image) return;
-    onReceivedImage(image);
+    const files = [...e.dataTransfer.files];
+    if (!files.length) return;
+    e.preventDefault(); // or the browser opens it
+    onReceivedFiles(files);
   }
 
   function onDragOver(e: DragEvent) {
@@ -85,7 +89,6 @@ export default function useEditorBodyHandlers(
   }
 
   return {
-    jsx,
     onPaste,
     onDropCapture,
     onDragOver,

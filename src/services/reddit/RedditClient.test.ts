@@ -163,6 +163,149 @@ describe("RedditClient", () => {
     expect(requests.at(-1)!.body).toContain("dir=1");
   });
 
+  describe("images in comments", () => {
+    const post_id = parseInt("abc123", 36);
+    const document = (...ids: string[]) => ({
+      output: { document: ids.map((id) => ({ e: "img", id })) },
+    });
+
+    function answer(answers: Record<string, unknown>) {
+      fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
+        requests.push({ url, body: init.body as string | undefined });
+        const path = Object.keys(answers).find((path) => url.includes(path));
+        return Response.json(path ? answers[path] : respond(url));
+      });
+    }
+
+    const sentTo = (path: string) =>
+      Object.fromEntries(
+        new URLSearchParams(
+          requests.find(({ url }) => url.includes(path))?.body,
+        ),
+      );
+
+    it.each([
+      [
+        "wrapped",
+        (form: object) => ({ args: form, asset: { asset_id: "k1" } }),
+      ],
+      ["bare", (form: object) => form],
+    ])("uploads with a %s lease", async (_, lease) => {
+      answer({
+        "asset.json": lease({
+          fields: [
+            { name: "acl", value: "private" },
+            { name: "key", value: "rte_images/k1" },
+          ],
+        }),
+      });
+      const image = new File(["x"], "a.png", { type: "image/png" });
+
+      expect(await client().uploadImage({ image })).toEqual({
+        url: "https://reddit-uploaded-media.s3-accelerate.amazonaws.com/rte_images/k1",
+        filename: "a.png",
+        mediaId: "k1",
+      });
+      expect(sentTo("asset.json")).toEqual({ mimetype: "image/png" });
+      const form = requests.at(-1)!.body as unknown as FormData;
+      expect([...form.keys()]).toEqual(["acl", "key", "file"]);
+    });
+
+    it("posts rich text and reads the bare answer", async () => {
+      answer({
+        convert_rte_body_format: document("k1"),
+        "/api/comment": { ...reply("c5", "t3_abc123").data, body: "Hi" },
+      });
+
+      const { comment_view } = await client().createComment({
+        post_id,
+        content: "Hi ![img](k1)",
+      });
+
+      expect(comment_view.comment.content).toBe("Hi");
+      expect(sentTo("convert_rte_body_format")).toEqual({
+        output_mode: "rtjson",
+        markdown_text: "Hi\n\n![img](k1)",
+      });
+      expect(sentTo("/api/comment")).toEqual({
+        api_type: "json",
+        thing_id: "t3_abc123",
+        richtext_json: JSON.stringify(document("k1").output),
+      });
+    });
+
+    it("doesn't post without an image that got lost", async () => {
+      answer({ convert_rte_body_format: document("k1") });
+
+      await expect(
+        client().createComment({
+          post_id,
+          content: "![img](k1)\n\n![img](k2)",
+        }),
+      ).rejects.toThrow("couldn't place an image");
+      expect(sentTo("/api/comment")).toEqual({});
+    });
+
+    it("doesn't fail when only looking up the post does", async () => {
+      fetchMock.mockImplementation(async (url: string) => {
+        if (url.includes("/api/info"))
+          return Response.json({}, { status: 500 });
+        return Response.json(
+          url.includes("/api/comment")
+            ? { json: { data: { things: [reply("c5", "t3_abc123")] } } }
+            : respond(url),
+        );
+      });
+
+      const { comment_view } = await client().createComment({
+        post_id,
+        content: "Hi",
+      });
+      expect(comment_view.post.id).toBe(post_id);
+    });
+
+    it("keeps posting text as markdown", async () => {
+      answer({
+        "/api/comment": {
+          json: { errors: [], data: { things: [reply("c5", "t3_abc123")] } },
+        },
+      });
+      await client().createComment({ post_id, content: "Hi" });
+
+      expect(sentTo("convert_rte_body_format")).toEqual({});
+      expect(sentTo("/api/comment")).toMatchObject({ text: "Hi" });
+    });
+
+    it("keeps the images of an edited comment", async () => {
+      const comment = reply("c5", "t3_abc123");
+      const url = "https://preview.redd.it/k1.png?width=2&s=3";
+      answer({
+        "/api/info": listing([
+          {
+            ...comment,
+            data: {
+              ...comment.data,
+              media_metadata: { k1: { s: { u: url } } },
+            },
+          },
+        ]),
+        convert_rte_body_format: document("k1"),
+      });
+
+      const { comment_view } = await client().editComment({
+        comment_id: parseInt("c5", 36),
+        content: `Edited\n\n${url}`,
+      });
+
+      expect(sentTo("convert_rte_body_format").markdown_text).toBe(
+        "Edited\n\n![img](k1)",
+      );
+      expect(sentTo("editusertext")).not.toHaveProperty("text");
+      expect(sentTo("editusertext")).toHaveProperty("richtext_json");
+      expect(comment_view.comment.content).toBe(`Edited\n\n${url}`);
+    });
+  });
+
   it("votes on a comment without looking it up first", async () => {
     await client().voteOnComment(parseInt("c1", 36), 1);
 

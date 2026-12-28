@@ -1,6 +1,8 @@
-import { ThreadiverseClient } from "threadiverse";
+import type { UploadImageResponse } from "threadiverse";
 
 import { reduceFileSize } from "#/helpers/imageCompress";
+
+import type { UploadOptions } from "./uploadForm";
 
 export const LIMIT = 50;
 
@@ -42,6 +44,12 @@ export function sanitizeUploadFilename(filename: string): string {
   return ext ? `${base}.${ext}` : base;
 }
 
+interface ImageUploader {
+  uploadImage(
+    payload: { image: File } & UploadOptions,
+  ): Promise<UploadImageResponse>;
+}
+
 /**
  * upload image, compressing before upload if needed
  *
@@ -49,8 +57,9 @@ export function sanitizeUploadFilename(filename: string): string {
  */
 export async function _uploadImage(
   instance: string,
-  client: ThreadiverseClient,
+  client: ImageUploader,
   image: File,
+  options?: UploadOptions,
 ) {
   let compressedImageIfNeeded;
 
@@ -80,6 +89,7 @@ export async function _uploadImage(
 
   const response = await client.uploadImage({
     image: uploadFile,
+    ...options,
   });
 
   // lemm.ee uses response.message for error messages (e.g. account too new)

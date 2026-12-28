@@ -1,7 +1,10 @@
 import spoiler from "@aeharding/remark-lemmy-spoiler";
 import superSub from "@aeharding/remark-lemmy-supersub";
 import { MouseEvent } from "react";
-import ReactMarkdown, { Options as ReactMarkdownOptions } from "react-markdown";
+import ReactMarkdown, {
+  defaultUrlTransform,
+  Options as ReactMarkdownOptions,
+} from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 
 import { buildMediaId } from "#/features/media/video/VideoPortalProvider";
@@ -68,6 +71,12 @@ export default function Markdown({
     <div className={cx(className, styles.markdown)}>
       <ReactMarkdown
         {...props}
+        // Images that were just uploaded are shown from the device
+        urlTransform={(url, key) =>
+          key === "src" && url.startsWith("blob:")
+            ? url
+            : defaultUrlTransform(url)
+        }
         components={{
           img: (props) => (
             <MarkdownImg

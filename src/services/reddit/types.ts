@@ -177,6 +177,8 @@ export interface RedditSubreddit {
   banner_img?: string;
   user_is_subscriber?: boolean | null;
   subreddit_type?: string;
+  /** "static" (images), "animated" (GIFs), "giphy", "expression", "video" */
+  allowed_media_in_comments?: string[];
 }
 
 export interface RedditUser {
@@ -205,7 +207,11 @@ interface RedditUploadForm {
 }
 
 /** Reddit wraps the form in `args` for some uploads, but not for others */
-export type RedditUploadLease = RedditUploadForm | { args: RedditUploadForm };
+export type RedditUploadLease = (
+  RedditUploadForm | { args: RedditUploadForm }
+) & {
+  asset?: { asset_id: string };
+};
 
 export interface RedditUserList {
   kind: "UserList";

@@ -7,12 +7,7 @@ import {
 } from "@ionic/react";
 import { arrowBackSharp, send } from "ionicons/icons";
 import { RefObject, useEffect, useRef, useState } from "react";
-import {
-  CommentView,
-  isErrorCode,
-  PostView,
-  ResolveObjectResponse,
-} from "threadiverse";
+import { CommentView, PostView, ResolveObjectResponse } from "threadiverse";
 
 import {
   getInstanceFromHandle,
@@ -20,13 +15,16 @@ import {
   userHandleSelector,
 } from "#/features/auth/authSelectors";
 import { receivedComments } from "#/features/comment/commentSlice";
+import useAttachments from "#/features/shared/markdown/editing/attachments/useAttachments";
 import MultilineTitle from "#/features/shared/MultilineTitle";
 import { isIosTheme } from "#/helpers/device";
 import { displayHandle } from "#/helpers/displayHandle";
+import { getHandle } from "#/helpers/lemmy";
 import { commentPosted } from "#/helpers/toastMessages";
 import useAppToast from "#/helpers/useAppToast";
 import useClient from "#/helpers/useClient";
 import { getClient } from "#/services/client";
+import { getRedditReason } from "#/services/reddit/errors";
 import { useAppDispatch, useAppSelector } from "#/store";
 
 import AppHeader from "../../../../AppHeader";
@@ -119,7 +117,9 @@ function CommentReplyPageWithAccount({
   const client = useClient();
   const presentToast = useAppToast();
   const [loading, setLoading] = useState(false);
-  const isSubmitDisabled = !replyContent.trim() || loading;
+  const attachments = useAttachments(getHandle(item.community));
+  const isEmpty = !replyContent.trim() && !attachments.items.length;
+  const isSubmitDisabled = isEmpty || loading;
 
   const { account, accountClient, presentAccountSwitcher } =
     useTemporarySelectedAccount();
@@ -134,6 +134,14 @@ function CommentReplyPageWithAccount({
 
     setLoading(true);
 
+    let content;
+    try {
+      content = await attachments.compose(replyContent);
+    } catch {
+      setLoading(false);
+      return; // already told that an image didn't upload
+    }
+
     let reply;
     let silentError = false;
 
@@ -141,7 +149,7 @@ function CommentReplyPageWithAccount({
       if (isUsingAppAccount) {
         reply = (
           await client.createComment({
-            content: replyContent,
+            content,
             parent_id: comment?.id,
             post_id: item.post.id,
           })
@@ -156,7 +164,7 @@ function CommentReplyPageWithAccount({
 
         // Post comment to selected remote instance
         const remoteComment = await accountClient.createComment({
-          content: replyContent,
+          content,
           parent_id: resolvedRef.current?.comment?.comment.id,
           post_id: postId,
         });
@@ -183,12 +191,8 @@ function CommentReplyPageWithAccount({
         }
       }
     } catch (error) {
-      const errorDescription = isErrorCode(error, "language_not_allowed")
-        ? "Please select a language in your lemmy profile settings."
-        : "Please try again.";
-
       presentToast({
-        message: `Problem posting your comment. ${errorDescription}`,
+        message: `Problem posting your comment. ${getRedditReason(error) ?? "Please try again."}`,
         color: "danger",
         fullscreen: true,
       });
@@ -209,8 +213,8 @@ function CommentReplyPageWithAccount({
   }
 
   useEffect(() => {
-    setCanDismiss(!replyContent);
-  }, [replyContent, setCanDismiss]);
+    setCanDismiss(!replyContent && !attachments.items.length);
+  }, [replyContent, attachments.items.length, setCanDismiss]);
 
   return (
     <>
@@ -266,6 +270,7 @@ function CommentReplyPageWithAccount({
         setText={setReplyContent}
         onSubmit={submit}
         onDismiss={dismiss}
+        attachments={attachments}
       >
         {"post" in item ? <ItemReplyingTo item={item} /> : undefined}
       </CommentEditorContent>

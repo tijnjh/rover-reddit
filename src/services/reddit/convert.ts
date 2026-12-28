@@ -9,7 +9,7 @@ import {
   PostView,
 } from "threadiverse";
 
-import { rememberEmbeddedMedia } from "./embeddedMedia";
+import { embeddedMediaUrl, rememberEmbeddedMedia } from "./embeddedMedia";
 import { remember, toNumericId } from "./ids";
 import { suggestedSort } from "./sorts";
 import {
@@ -43,6 +43,12 @@ export function convertMarkdown(markdown: string): string {
           group ? `^${group}^` : `${before}^${word}^`,
       )
       .replaceAll("&#x200B;", "")
+      // Shortly after posting. Rover still has the image that was uploaded.
+      .replace(
+        /\*Processing (img|gif) (\w+)(?:\.{3}|…)\*/g,
+        (processing, type: string, id: string) =>
+          embeddedMediaUrl(id) ? `![${type}](${id})` : processing,
+      )
   );
 }
 
@@ -132,6 +138,7 @@ export function community(
     published_at: iso(sub?.created_utc ?? 0),
     summary: sub?.public_description || undefined,
     sidebar: sub?.description ? convertMarkdown(sub.description) : undefined,
+    commentMedia: sub?.allowed_media_in_comments,
     icon: clean(sub?.community_icon) ?? clean(sub?.icon_img),
     banner: clean(sub?.banner_background_image) ?? clean(sub?.banner_img),
     subscribers: sub?.subscribers ?? 0,

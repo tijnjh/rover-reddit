@@ -1,5 +1,6 @@
 import type {
   Comment as ThreadComment,
+  Community as ThreadCommunity,
   Post as ThreadPost,
 } from "threadiverse";
 
@@ -18,6 +19,17 @@ declare module "threadiverse" {
   interface CommentView {
     comment: ThreadComment;
     post: ThreadPost;
+  }
+  interface Community {
+    /** What can be uploaded to comments, if Reddit said so */
+    commentMedia?: string[];
+  }
+  interface CommunityView {
+    community: ThreadCommunity;
+  }
+  interface UploadImageResponse {
+    /** How comments refer to the image */
+    mediaId?: string;
   }
   interface Comment {
     authorFlair?: Flair;

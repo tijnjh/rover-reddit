@@ -10,7 +10,7 @@ import { getClient } from "#/services/client";
 import { _uploadImage } from "#/services/lemmy";
 import { AppDispatch, RootState } from "#/store";
 
-export type UploadImageContext = "body" | "post-content";
+export type UploadImageContext = "post-content";
 
 /**
  * Uploaded images can be from multiple instances. For example,

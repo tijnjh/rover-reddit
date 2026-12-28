@@ -32,4 +32,10 @@
   min-height: 200px;
 
   flex: 1 0 auto;
+
+  /* Images go right below the text, like in the comment */
+  [data-attachments] & {
+    flex-grow: 0;
+    min-height: 0;
+  }
 }

@@ -3,6 +3,7 @@ import { useEffect, useImperativeHandle, useState } from "react";
 import { preventModalSwipeOnTextSelection } from "#/helpers/ionic";
 
 import TextareaAutosizedForOnScreenKeyboard from "../../TextareaAutosizedForOnScreenKeyboard";
+import AttachmentList from "./attachments/AttachmentList";
 import { createTextareaEditor } from "./controller";
 import { EditorProps } from "./Editor";
 import EditorFrame from "./EditorFrame";
@@ -24,6 +25,7 @@ export default function PlainTextEditor({
   children,
   onSubmit,
   onDismiss,
+  attachments,
   ref,
 }: PlainTextEditorProps) {
   // The element lives in the factory (set via a ref callback), so nothing reads
@@ -33,8 +35,8 @@ export default function PlainTextEditor({
 
   useImperativeHandle(ref, () => controller, [controller]);
 
-  const { jsx, onPaste, onDropCapture, onDragOver, onKeyDown, onKeyUp } =
-    useEditorBodyHandlers(controller, { onSubmit, onDismiss });
+  const { onPaste, onDropCapture, onDragOver, onKeyDown, onKeyUp } =
+    useEditorBodyHandlers(controller, { onSubmit, onDismiss, attachments });
 
   useEffect(() => {
     getTextarea()?.focus({ preventScroll: true });
@@ -53,7 +55,7 @@ export default function PlainTextEditor({
   }, [getTextarea]);
 
   return (
-    <EditorFrame controller={controller} text={text} uploadProgress={jsx}>
+    <EditorFrame controller={controller} text={text} attachments={attachments}>
       <TextareaAutosizedForOnScreenKeyboard
         {...preventModalSwipeOnTextSelection}
         className={styles.textarea}
@@ -70,6 +72,7 @@ export default function PlainTextEditor({
         onDropCapture={onDropCapture}
         onDragOver={onDragOver}
       />
+      <AttachmentList attachments={attachments} controller={controller} />
       {children}
     </EditorFrame>
   );

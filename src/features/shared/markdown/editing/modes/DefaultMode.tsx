@@ -10,13 +10,13 @@ import {
   eyeOutline,
   glassesOutline,
   happyOutline,
-  image,
+  image as imageIcon,
   link,
   peopleOutline,
   personOutline,
   remove,
 } from "ionicons/icons";
-import { MouseEvent } from "react";
+import { MouseEvent, useRef } from "react";
 
 import {
   bold,
@@ -29,6 +29,7 @@ import {
 } from "#/features/icons";
 import { unfurlRedirectServiceIfNeeded } from "#/features/resolve/resolveSlice";
 import { GO_VOYAGER_HOST } from "#/features/share/fediRedirect";
+import { Attachments } from "#/features/shared/markdown/editing/attachments/useAttachments";
 import { htmlToMarkdown } from "#/helpers/markdown";
 import { isValidUrl } from "#/helpers/url";
 
@@ -36,7 +37,6 @@ import { EditorController } from "../controller";
 import { applyMarkdownStyle, BOLD, ITALIC, QUOTE } from "../markdownStyle";
 import PreviewModal from "../PreviewModal";
 import useEditorHelpers from "../useEditorHelpers";
-import useUploadImage from "../useUploadImage";
 import textFaces from "./textFaces.txt?raw";
 
 import styles from "./DefaultMode.module.css";
@@ -45,6 +45,8 @@ export interface SharedModeProps {
   type: "comment" | "post";
   text: string;
   controller: EditorController;
+  /** Undefined when what's being written can't have images */
+  attachments?: Attachments;
 }
 
 interface DefaultModeProps extends SharedModeProps {
@@ -55,8 +57,10 @@ export default function DefaultMode({
   type,
   text,
   controller,
+  attachments,
   calculateMode,
 }: DefaultModeProps) {
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const [presentActionSheet] = useIonActionSheet();
   const [presentAlert] = useIonAlert();
   const [presentTextFaceActionSheet] = useIonActionSheet();
@@ -64,10 +68,8 @@ export default function DefaultMode({
   const [presentPreview, onDismissPreview] = useIonModal(PreviewModal, {
     onDismiss: (data?: string, role?: string) => onDismissPreview(data, role),
     type,
-    text,
+    text: attachments?.preview(text) ?? text,
   });
-
-  const { uploadImage, jsx } = useUploadImage("body");
 
   const { insertBlock, insertInline, replySelectionRef } =
     useEditorHelpers(controller);
@@ -334,38 +336,34 @@ export default function DefaultMode({
 
   return (
     <>
-      {jsx}
-
+      <input
+        className="ion-hide"
+        type="file"
+        accept="image/*"
+        multiple
+        ref={imageInputRef}
+        onChange={(e) => {
+          const images = [...(e.target.files ?? [])];
+          e.target.value = ""; // so that the same image can be added again
+          attachments?.add(images);
+          controller.focus();
+        }}
+      />
       <div className={styles.buttons}>
-        <label htmlFor="photo-upload-toolbar">
-          <div
-            // Needs to be div for label click propagation
-            role="button"
-            aria-label="Upload image"
+        {attachments && (
+          <button
             className={styles.button}
+            aria-label="Add image"
             onClick={() => {
-              controller.focus();
-              return true;
+              if (attachments.checkAllowed()) imageInputRef.current?.click();
             }}
           >
-            <IonIcon icon={image} color="primary" />
-          </div>
-
-          <input
-            className="ion-hide"
-            type="file"
-            accept="image/*,video/webm,video/mp4"
-            id="photo-upload-toolbar"
-            onInput={async (e) => {
-              const image = (e.target as HTMLInputElement).files?.[0];
-              if (!image) return;
-
-              const markdown = await uploadImage(image, true);
-
-              insertBlock(markdown);
-            }}
-          />
-        </label>
+            <IonIcon
+              icon={imageIcon}
+              color={attachments.allowed ? "primary" : "medium"}
+            />
+          </button>
+        )}
         <button
           className={styles.button}
           aria-label="Insert link"

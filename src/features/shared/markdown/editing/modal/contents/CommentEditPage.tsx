@@ -11,9 +11,13 @@ import { useEffect, useState } from "react";
 import { Comment, CommentView } from "threadiverse";
 
 import { editComment } from "#/features/comment/commentSlice";
+import useAttachments, {
+  splitComment,
+} from "#/features/shared/markdown/editing/attachments/useAttachments";
 import { isIosTheme } from "#/helpers/device";
 import { commentEdited } from "#/helpers/toastMessages";
 import useAppToast from "#/helpers/useAppToast";
+import { getRedditReason } from "#/services/reddit/errors";
 import { useAppDispatch } from "#/store";
 
 import AppHeader from "../../../../AppHeader";
@@ -31,28 +35,42 @@ export default function CommentEditPage({
   dismiss,
 }: CommentEditPageProps) {
   const dispatch = useAppDispatch();
-  const [replyContent, setReplyContent] = useState(item.content);
+  const [initial] = useState(() => splitComment(item.content));
+  const [replyContent, setReplyContent] = useState(initial.text);
+  const attachments = useAttachments(
+    /\/r\/([\w-]+)\//.exec(item.ap_id)?.[1],
+    initial.images,
+  );
   const presentToast = useAppToast();
   const [loading, setLoading] = useState(false);
+  const changed = replyContent !== initial.text || attachments.changed;
   const isSubmitDisabled =
-    !replyContent.trim() || item.content === replyContent || loading;
+    (!replyContent.trim() && !attachments.items.length) || !changed || loading;
 
   useEffect(() => {
-    setCanDismiss(item.content === replyContent);
-  }, [replyContent, item, setCanDismiss]);
+    setCanDismiss(!changed);
+  }, [changed, setCanDismiss]);
 
   async function submit() {
     if (isSubmitDisabled) return;
 
     setLoading(true);
 
+    let content;
+    try {
+      content = await attachments.compose(replyContent);
+    } catch {
+      setLoading(false);
+      return; // already told that an image didn't upload
+    }
+
     let comment;
 
     try {
-      comment = await dispatch(editComment(item.id, replyContent));
+      comment = await dispatch(editComment(item.id, content));
     } catch (error) {
       presentToast({
-        message: "Problem saving your changes. Please try again.",
+        message: `Problem saving your changes. ${getRedditReason(error) ?? "Please try again."}`,
         color: "danger",
         fullscreen: true,
       });
@@ -110,6 +128,7 @@ export default function CommentEditPage({
         setText={setReplyContent}
         onSubmit={submit}
         onDismiss={dismiss}
+        attachments={attachments}
       />
     </>
   );

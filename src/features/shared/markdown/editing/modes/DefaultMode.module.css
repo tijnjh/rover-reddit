@@ -3,9 +3,8 @@
 
   height: 100%;
 
-  /* Each toolbar item (the upload <label> + the action <button>s) takes an
-     equal, full-height slice of the row. Icon centering lives on .button (and
-     the label's inner .button), so this only handles sizing. */
+  /* Each toolbar item takes an equal, full-height slice of the row. Icon
+     centering lives on .button, so this only handles sizing. */
   > * {
     flex: 1;
     height: 100%;
@@ -25,10 +24,12 @@
   justify-content: center;
 
   cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
 
-  /* Image upload button */
-  label > & {
-    width: 100%;
-    height: 100%;
+  transition: opacity 100ms ease-out;
+
+  &:active {
+    opacity: 0.4;
   }
 }

@@ -17,6 +17,11 @@ export function rememberEmbeddedMedia(
   }
 }
 
+/** Show an image from the device until Reddit has its own copy ready */
+export function rememberUpload(id: string, url: string) {
+  urls.set(id, url);
+}
+
 export function embeddedMediaUrl(id: string): string | undefined {
   const known = urls.get(id);
   if (known) return known;

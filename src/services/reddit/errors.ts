@@ -9,6 +9,12 @@ export class RedditError extends ResponseError {
   }
 }
 
+/** What Reddit said is wrong, unlike network and server errors */
+export function getRedditReason(error: unknown): string | undefined {
+  if (error instanceof RedditError && !(error.status! >= 500))
+    return error.message;
+}
+
 const MESSAGES: Record<string, string> = {
   missing_client_id: "Add your Reddit client ID under Log in first.",
   invalid_client_id: "Reddit rejected the client ID.",
@@ -17,5 +23,7 @@ const MESSAGES: Record<string, string> = {
   image_processing:
     "Reddit is still processing your image. Check your profile in a moment before trying again.",
   upload_failed: "Reddit rejected the image.",
+  image_lost:
+    "Reddit couldn't place an image in the text. Try removing it and adding it again.",
   access_denied: "Reddit login was cancelled.",
 };
