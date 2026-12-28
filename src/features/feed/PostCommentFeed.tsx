@@ -20,7 +20,7 @@ import {
   postHasFilteredKeywords,
   postHasFilteredWebsite,
 } from "#/helpers/lemmy";
-import { useAppDispatch, useAppSelector } from "#/store";
+import store, { useAppDispatch, useAppSelector } from "#/store";
 
 import Feed, { FeedProps, FetchFn } from "./Feed";
 import { FeedContext } from "./FeedContext";
@@ -209,7 +209,12 @@ export default function PostCommentFeed({
         if (filterHiddenPosts && postHidden?.hidden) return false;
 
         // Ignore neverShowReadPosts on hidden posts page (and profile, etc)
-        if (filterHiddenPosts && neverShowReadPosts && item.read) return false;
+        if (
+          filterHiddenPosts &&
+          neverShowReadPosts &&
+          (item.read || store.getState().post.postReadById[item.post.id])
+        )
+          return false;
 
         // Filter removed from community/special feed pages for mods
         if (filterHiddenPosts && item.post.removed) {

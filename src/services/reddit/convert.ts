@@ -317,7 +317,7 @@ export function postView(link: RedditLink): PostView {
     my_vote: myVote(link.likes),
     subscribed: "NotSubscribed",
     notifications: "replies_and_mentions",
-    unread_comments: converted.comments,
+    unread_comments: 0,
     tags: [],
   };
 }

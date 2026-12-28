@@ -3,6 +3,7 @@ import { isErrorCode, NotFoundError, Post, PostView } from "threadiverse";
 
 import {
   clientSelector,
+  handleOrInstanceSelector,
   jwtSelector,
   userHandleSelector,
 } from "#/features/auth/authSelectors";
@@ -46,15 +47,6 @@ interface PostState {
   postSavedById: Record<string, boolean | undefined>;
   postReadById: Record<string, boolean>;
   postCollapsedById: Record<string, boolean>;
-
-  /**
-   * Local override of a post's `read_comments_at`, set when its comments are
-   * read in-session. An override (not a mutation of the server `postById`
-   * PostView): the feed hides the unread pill while it's present, and the
-   * highlight boundary reads it. Cleared by `receivedPosts` so fresh server
-   * data is authoritative again.
-   */
-  postReadCommentsAtById: Record<string, string | undefined>;
 }
 
 const initialState: PostState = {
@@ -65,7 +57,6 @@ const initialState: PostState = {
   postSavedById: {},
   postReadById: {},
   postCollapsedById: {},
-  postReadCommentsAtById: {},
 };
 
 export const postSlice = createSlice({
@@ -88,19 +79,21 @@ export const postSlice = createSlice({
     updatePostRead: (state, action: PayloadAction<{ postId: number }>) => {
       state.postReadById[action.payload.postId] = true;
     },
-    /**
-     * Optimistically record that a post's comments were read in-session (an
-     * override, not a mutation of the server PostView). Hides the feed's unread
-     * pill and advances the highlight boundary so re-opening doesn't re-tint
-     * comments we just read. `receivedPosts` clears it so the server is
-     * authoritative again (the server is reset separately via getPost on open).
-     */
     markPostCommentsRead: (
       state,
-      action: PayloadAction<{ postId: number; readCommentsAt: string }>,
+      {
+        payload,
+      }: PayloadAction<{
+        postId: number;
+        readCommentsAt: string;
+        count: number;
+      }>,
     ) => {
-      state.postReadCommentsAtById[action.payload.postId] =
-        action.payload.readCommentsAt;
+      const post = state.postById[payload.postId];
+      if (!post || post === "not-found") return;
+      post.read_comments_at = payload.readCommentsAt;
+      post.unread_comments = 0;
+      post.post.comments = payload.count;
     },
     receivedPostNotFound: (state, action: PayloadAction<number>) => {
       state.postById[action.payload] = "not-found";
@@ -122,12 +115,27 @@ export const postSlice = createSlice({
         const { posts, postHiddenById } = action.payload;
 
         for (const post of posts) {
-          state.postById[post.post.id] = post;
-
-          // Fresh server data is authoritative for unread comments; drop the
-          // local "read in-session" override so a refreshed unread count (e.g.
-          // new comments since) shows again.
-          delete state.postReadCommentsAtById[post.post.id];
+          const previous = state.postById[post.post.id];
+          // A read can finish after this listing's database lookup.
+          if (
+            typeof previous === "object" &&
+            previous.read_comments_at &&
+            (!post.read_comments_at ||
+              previous.read_comments_at > post.read_comments_at)
+          ) {
+            state.postById[post.post.id] = {
+              ...post,
+              read_comments_at: previous.read_comments_at,
+              unread_comments: Math.max(
+                0,
+                post.post.comments -
+                  previous.post.comments +
+                  previous.unread_comments,
+              ),
+            };
+          } else {
+            state.postById[post.post.id] = post;
+          }
 
           const hidden = postHiddenById[post.post.id];
           if (hidden)
@@ -236,7 +244,7 @@ export const receivedPosts = createAsyncThunk(
   "post/receivedPosts",
   async (posts: PostView[], thunkAPI) => {
     const rootState = thunkAPI.getState() as RootState;
-    const handle = userHandleSelector(rootState);
+    const handle = handleOrInstanceSelector(rootState);
     const postHiddenById: Record<string, boolean> = {};
 
     if (!handle)
@@ -261,8 +269,10 @@ export const receivedPosts = createAsyncThunk(
     for (const { post, hidden } of posts)
       if (hidden) postHiddenById[post.id] = true;
 
+    const metadata = new Map(postMetadatas.map((row) => [row.post_id, row]));
     for (const postMetadata of postMetadatas) {
-      postHiddenById[postMetadata.post_id] = !!postMetadata.hidden;
+      if (postMetadata.hidden !== undefined)
+        postHiddenById[postMetadata.post_id] = !!postMetadata.hidden;
     }
 
     thunkAPI.dispatch(
@@ -270,7 +280,19 @@ export const receivedPosts = createAsyncThunk(
     );
 
     return {
-      posts,
+      posts: posts.map((view) => {
+        const row = metadata.get(view.post.id);
+        if (!row?.read_at && !row?.read_comments_at) return view;
+        return {
+          ...view,
+          read: !!row.read_at,
+          read_comments_at: row.read_comments_at,
+          unread_comments:
+            row.read_comment_count == null
+              ? 0
+              : Math.max(0, view.post.comments - row.read_comment_count),
+        };
+      }),
       postHiddenById,
     };
   },
@@ -317,43 +339,43 @@ export const savePost =
     }
   };
 
-export const setPostRead =
-  (postId: number) =>
-  async (dispatch: AppDispatch, getState: () => RootState) => {
-    if (!jwtSelector(getState())) return;
-
-    if (getState().settings.general.posts.disableMarkingRead) return;
-
-    if (getState().post.postReadById[postId]) return;
-
-    dispatch(updatePostRead({ postId }));
-    await clientSelector(getState())?.markPostAsRead({
-      post_ids: [postId],
-      read: true,
-    });
-  };
-
 /**
- * Fetching a post is what records `read_comments` on the server — both Lemmy
- * v0 and v1 call `update_read_comments` in their `get_post` handler, stamping
- * read_comments_amount = current total and read_comments_at = now. (markPostAsRead
- * only sets the `read` boolean and does NOT touch this.)
- *
- * Fired as a fire-and-forget side effect when opening a post so the "X new
- * comments" feed pill reflects truly-new comments on the next feed fetch. The
- * response is intentionally ignored — we don't want to overwrite the store (the
- * response carries the pre-update boundary, which the open page already snapshotted).
+ * Reddit has no API for the last time this account read a thread. Media
+ * views and scrolling mark only the post. A successful full discussion load
+ * also records the comment total, including zero on a brand new post.
  */
-export const markPostCommentsReadOnServer =
-  (postId: number) =>
-  async (_dispatch: AppDispatch, getState: () => RootState) => {
-    if (!jwtSelector(getState())) return;
-    if (getState().settings.general.posts.disableMarkingRead) return;
+export const setPostRead =
+  (postId: number, commentCount?: number) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    const state = getState();
+    if (state.settings.general.posts.disableMarkingRead) return;
+    if (commentCount == null && state.post.postReadById[postId]) return;
+    const handle = handleOrInstanceSelector(state);
+    if (!handle) return;
 
+    const now = new Date().toISOString();
+    dispatch(updatePostRead({ postId }));
+    const metadata: IPostMetadata = {
+      post_id: postId,
+      user_handle: handle,
+      read_at: now,
+    };
+    if (commentCount != null) {
+      dispatch(
+        markPostCommentsRead({
+          postId,
+          readCommentsAt: now,
+          count: commentCount,
+        }),
+      );
+      metadata.read_comments_at = now;
+      metadata.read_comment_count = commentCount;
+    }
     try {
-      await clientSelector(getState()).getPost({ id: postId });
-    } catch {
-      // Best-effort: this only refreshes server-side read state.
+      await db.upsertPostMetadata(metadata);
+    } catch (error) {
+      // Retain in-memory state when the browser disallows persistent storage.
+      console.warn("Could not save reading history", error);
     }
   };
 

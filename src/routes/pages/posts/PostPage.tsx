@@ -8,6 +8,7 @@ import {
   RefresherCustomEvent,
 } from "@ionic/react";
 import { useEffect, useRef, useState } from "react";
+import type { PostView } from "threadiverse";
 
 import { CommentSort } from "#/features/comment/CommentSort";
 import { CommentsHandle } from "#/features/comment/inTree/Comments";
@@ -86,27 +87,6 @@ export function PostPageContent({
 
   const postIfFound = typeof post === "object" ? post : undefined;
 
-  const highlightNewComments = useAppSelector(
-    (state) => state.settings.general.comments.highlightNewComments,
-  );
-
-  // Locally read this session (set on open in PostDetail) → no "X New".
-  const locallyReadComments = useAppSelector(
-    (state) => state.post.postReadCommentsAtById[id] != null,
-  );
-
-  // Snapshot the "X New" count at open. Opening marks comments read (see
-  // PostDetail), which hides the live pill — but the title should keep showing
-  // how many were new when you opened. Captured before that override lands, so
-  // it persists; re-entry (override already set) shows none. Same gate as the
-  // pill. Empty on a cold deeplink (no post yet).
-  const [newCommentCount] = useState(() => {
-    if (!highlightNewComments) return undefined;
-    if (locallyReadComments || typeof post !== "object") return undefined;
-    const unread = post.unread_comments;
-    return unread > 0 && unread !== post.post.comments ? unread : undefined;
-  });
-
   const virtualEnabled = postDetailPageHasVirtualScrollEnabled(
     commentPath,
     threadCommentId,
@@ -159,25 +139,6 @@ export function PostPageContent({
     );
   }
 
-  const title = (() => {
-    if (threadCommentId) return "Thread";
-
-    const comments = (
-      <>{postIfFound ? formatNumber(postIfFound.post.comments) : ""} Comments</>
-    );
-
-    if (newCommentCount == null) return comments;
-
-    return (
-      <div className={styles.titleWithUnread}>
-        <div>{comments}</div>
-        <div className={styles.unreadCount}>
-          {formatNumber(newCommentCount)} New
-        </div>
-      </div>
-    );
-  })();
-
   return (
     <AppPage className={className}>
       <AppHeader>
@@ -187,7 +148,19 @@ export function PostPageContent({
               defaultHref={buildGeneralBrowseLink(`/c/${community}`)}
             />
           </IonButtons>
-          <IonTitle>{title}</IonTitle>
+          <IonTitle>
+            {threadCommentId ? (
+              "Thread"
+            ) : postIfFound ? (
+              <CommentTitle
+                key={id}
+                post={postIfFound}
+                partial={!!commentPath}
+              />
+            ) : (
+              "Comments"
+            )}
+          </IonTitle>
           <IonButtons slot="end">
             {postIfFound && <MoreModActions post={postIfFound} />}
             <CommentSort sort={sort} setSort={setSort} />
@@ -214,4 +187,21 @@ function postDetailPageHasVirtualScrollEnabled(
   threadCommentId: string | undefined,
 ): boolean {
   return !commentPath && !threadCommentId;
+}
+
+// Mount once the post is available, including on cold permalinks.
+function CommentTitle({ post, partial }: { post: PostView; partial: boolean }) {
+  const enabled = useAppSelector(
+    (state) => state.settings.general.comments.highlightNewComments,
+  );
+  const [newCount] = useState(post.read_comments_at ? post.unread_comments : 0);
+  const count = post.post.comments;
+  const title = `${formatNumber(count)} ${count === 1 ? "Comment" : "Comments"}`;
+  if (!enabled || partial || !newCount) return title;
+  return (
+    <div className={styles.titleWithUnread}>
+      <div>{title}</div>
+      <div className={styles.unreadCount}>{formatNumber(newCount)} New</div>
+    </div>
+  );
 }

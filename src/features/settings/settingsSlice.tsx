@@ -271,7 +271,7 @@ const baseState: SettingsState = {
     comments: {
       collapseCommentThreads: OCommentThreadCollapse.Never,
       highlightNewAccount: true,
-      highlightNewComments: false,
+      highlightNewComments: true,
       jumpButtonPosition: OJumpButtonPositionType.RightBottom,
       rememberCommunitySort: false,
       showCollapsed: false,

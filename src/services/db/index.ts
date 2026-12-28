@@ -462,9 +462,9 @@ export class WefwefDB extends Dexie {
 
   async clearHiddenPosts(user_handle: string) {
     return await this.postMetadatas
-      .where("user_handle")
-      .equals(user_handle)
-      .delete();
+      .where(CompoundKeys.postMetadata.user_handle_and_hidden)
+      .equals([user_handle, 1])
+      .modify({ hidden: 0, hidden_updated_at: undefined });
   }
 
   /*

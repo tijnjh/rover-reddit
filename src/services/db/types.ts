@@ -4,9 +4,12 @@ export interface IPostMetadata {
   post_id: number;
   user_handle: string;
 
-  hidden: 0 | 1; // Not boolean because dexie doesn't support booleans for indexes
+  hidden?: 0 | 1; // Not boolean because dexie doesn't support booleans for indexes
 
   hidden_updated_at?: number;
+  read_at?: string;
+  read_comments_at?: string;
+  read_comment_count?: number;
 }
 
 export interface InstanceData {

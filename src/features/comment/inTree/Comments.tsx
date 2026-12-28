@@ -17,7 +17,7 @@ import { VListHandle } from "virtua";
 import FeedLoadMoreFailed from "#/features/feed/endItems/FeedLoadMoreFailed";
 import { useFeedSortParams } from "#/features/feed/sort/useFeedSort";
 import { useRangeChange } from "#/features/feed/useRangeChange";
-import { getPost } from "#/features/post/postSlice";
+import { getPost, setPostRead } from "#/features/post/postSlice";
 import { defaultCommentDepthSelector } from "#/features/settings/settingsSlice";
 import { scrollIntoView, useScrollIntoViewWorkaround } from "#/helpers/dom";
 import {
@@ -61,7 +61,7 @@ interface CommentsProps {
 
   /**
    * Comments published after this timestamp are highlighted as unread. Snapshot
-   * of the post's read_comments_at at open (Lemmy v1 only; undefined otherwise).
+   * of the post's read_comments_at at open.
    */
   unreadAfter?: string;
 }
@@ -294,6 +294,15 @@ export default function Comments({
       if (highlightedCommentId)
         dispatch(expandCommentPath([highlightedCommentId]));
       dispatch(receivedComments(response.data));
+      if (
+        !commentPath &&
+        !threadCommentId &&
+        response.threadPost &&
+        !currentPage
+      ) {
+        dispatch(setPostRead(postId, response.threadPost.comments));
+      }
+
       const existingComments = refresh ? [] : comments;
 
       // Remove comments that are already received
@@ -338,6 +347,7 @@ export default function Comments({
       maxDepth,
       cursor,
       commentPath,
+      threadCommentId,
       parentCommentId,
       highlightedCommentId,
       postId,

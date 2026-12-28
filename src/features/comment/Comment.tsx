@@ -83,9 +83,7 @@ export default function Comment({
   const isThreadTarget =
     highlight?.type === "commentInThread" && highlight.commentId === comment.id;
 
-  // Posted since the user last read the post (and not by them) → unread. Lemmy
-  // marks your own comments read on creation, so skipping them matches the
-  // server's own unread count.
+  // Exclude the reader's own replies.
   const isUnread =
     highlight?.type === "unread" &&
     comment.creator_id !== myUserId &&
@@ -121,6 +119,7 @@ export default function Comment({
       collapsed={!!collapsed}
     >
       <IonItem
+        data-unread={isUnread ? "true" : undefined}
         mode="ios" // Use iOS style activatable tap highlight
         className={cx(
           styles.commentItem,

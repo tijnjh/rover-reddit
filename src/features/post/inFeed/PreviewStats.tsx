@@ -19,20 +19,9 @@ export default function PreviewStats({ post }: PreviewStatsProps) {
     (state) => state.settings.general.comments.highlightNewComments,
   );
 
-  // Locally read this session (overrides the server unread until next refresh).
-  const locallyRead = useAppSelector(
-    (state) => state.post.postReadCommentsAtById[post.post.id] != null,
-  );
-
-  // A never-opened post reports unread_comments === total (Lemmy's SQL falls
-  // back to the total when there's no read row), so a pill then is just noise.
-  // Mirror lemmy-ui: hide unless unread is non-zero and differs from the total.
   const unread = post.unread_comments;
   const showUnread =
-    highlightNewComments &&
-    !locallyRead &&
-    unread > 0 &&
-    unread !== post.post.comments;
+    highlightNewComments && !!post.read_comments_at && unread > 0;
 
   return (
     <div className={styles.container}>
