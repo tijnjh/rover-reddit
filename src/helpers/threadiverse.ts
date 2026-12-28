@@ -17,6 +17,7 @@ export function useMode() {
 export function formatMode(mode: ThreadiverseMode): string {
   switch (mode) {
     case "lemmyv0":
+      return "Reddit";
     case "lemmyv1":
       return "Lemmy";
     case "piefed":

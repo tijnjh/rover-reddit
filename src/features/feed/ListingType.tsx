@@ -6,7 +6,6 @@ import {
   IonIcon,
 } from "@ionic/react";
 import { OverlayEventDetail } from "@ionic/react/dist/types/components/react-component-lib/interfaces";
-import { startCase } from "es-toolkit";
 import {
   earthOutline,
   homeOutline,
@@ -19,16 +18,16 @@ import { ListingType } from "threadiverse";
 import { scrollUpIfNeeded } from "#/helpers/scrollUpIfNeeded";
 import useGetAppScrollable from "#/helpers/useGetAppScrollable";
 
-export const LISTING_TYPES = [
-  "all",
-  "local",
-  "subscribed",
-  "moderator_view",
-] as const;
+export const LISTING_TYPES = ["all", "subscribed", "moderator_view"] as const;
 
 const BUTTONS: ActionSheetButton<ListingType>[] = LISTING_TYPES.map(
   (listingType) => ({
-    text: startCase(listingType),
+    text:
+      listingType === "all"
+        ? "All Subreddits"
+        : listingType === "subscribed"
+          ? "Subscriptions"
+          : "Moderated",
     data: listingType,
     icon: getListingTypeIcon(listingType),
   }),
