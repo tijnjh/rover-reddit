@@ -27,6 +27,7 @@ import sharedStyles from "./shared.module.css";
 
 interface PersonLinkProps extends Pick<PresentUserActionsOptions, "sourceUrl"> {
   person: Person;
+  disabled?: boolean;
   color?: string;
   opId?: number;
   distinguished?: boolean;
@@ -41,6 +42,7 @@ interface PersonLinkProps extends Pick<PresentUserActionsOptions, "sourceUrl"> {
 
 export default function PersonLink({
   person,
+  disabled,
   opId,
   distinguished,
   className,
@@ -127,6 +129,18 @@ export default function PersonLink({
       )}
     </>
   );
+
+  if (disabled || person.deleted)
+    return (
+      <span
+        className={cx(className, hideUsernames && sharedStyles.hide)}
+        style={{ color }}
+      >
+        {prefix && <span className={styles.prefix}>{prefix} </span>}
+        {handle}
+        {suffix}
+      </span>
+    );
 
   return (
     <span

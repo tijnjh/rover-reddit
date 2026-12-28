@@ -287,7 +287,8 @@ export function post(link: RedditLink): Post {
     comments: link.num_comments,
     nsfw: link.over_18,
     locked: link.locked,
-    deleted: link.author === "[deleted]",
+    // A deleted author does not delete the discussion.
+    deleted: false,
     removed: !!link.removed_by_category,
     featured_community: link.stickied,
     featured_local: false,

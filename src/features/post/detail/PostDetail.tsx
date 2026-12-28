@@ -19,6 +19,7 @@ import ViewAllComments from "./ViewAllComments";
 
 interface PostDetailProps {
   post: PostView;
+  commentsRef: React.RefObject<CommentsHandle | undefined>;
   sort: VgerCommentSortType | null | undefined;
 
   commentPath: string | undefined;
@@ -28,6 +29,7 @@ interface PostDetailProps {
 
 export default function PostDetail({
   post,
+  commentsRef,
   sort,
   commentPath,
   threadCommentId,
@@ -38,7 +40,6 @@ export default function PostDetail({
     useAppSelector((state) => state.settings.general.comments);
   const [ionViewEntered, setIonViewEntered] = useState(false);
   const isSecondColumn = useIsSecondColumn();
-  const commentsRef = useRef<CommentsHandle>(undefined);
 
   const [viewAllCommentsSpace, setViewAllCommentsSpace] = useState(0);
 
@@ -171,7 +172,7 @@ export default function PostDetail({
         }
       />
       {commentPath && <ViewAllComments onHeight={onHeight} />}
-      {!commentPath && showJumpButton && <JumpFab />}
+      {isFullPostView && showJumpButton && <JumpFab />}
     </>
   );
 }

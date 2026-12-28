@@ -10,6 +10,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { useLocation } from "react-router";
 import { CommentView, PageCursor } from "threadiverse";
 import { VListHandle } from "virtua";
 
@@ -31,7 +32,7 @@ import { isSafariFeedHackEnabled } from "#/routes/pages/shared/FeedContent";
 import { useAppDispatch, useAppSelector } from "#/store";
 
 import { type CommentHighlight } from "../Comment";
-import { receivedComments } from "../commentSlice";
+import { expandCommentPath, receivedComments } from "../commentSlice";
 import { VgerCommentSortType } from "../CommentSort";
 import { CommentsContext } from "./CommentsContext";
 import CommentTree, { MAX_COMMENT_DEPTH } from "./CommentTree";
@@ -80,6 +81,7 @@ export default function Comments({
   const [cursor, setCursor] = useState<PageCursor | undefined>();
   const [loading, _setLoading] = useState(true);
   const loadingRef = useRef(false);
+  const request = useRef<AbortController | undefined>(undefined);
   const finishedPagingRef = useRef(false);
   const [comments, setComments] = useState<CommentView[]>([]);
 
@@ -108,19 +110,24 @@ export default function Comments({
     loadingRef.current = loading;
   }
 
-  const [maxContext, setMaxContext] = useState(
-    getCommentContextDepthForPath(commentPath),
-  );
+  const location = useLocation();
+  const [contextDepth] = useState(() => {
+    const requested = new URLSearchParams(location.search).get("context");
+    return requested && /^\d+$/.test(requested)
+      ? Math.min(+requested, 8)
+      : MAX_COMMENT_PATH_CONTEXT_DEPTH;
+  });
+  const [shownContext, setShownContext] = useState(contextDepth);
 
   const [oldCommentPath, setOldCommentPath] = useState(commentPath);
   if (oldCommentPath !== commentPath) {
     setOldCommentPath(commentPath);
 
-    setMaxContext(getCommentContextDepthForPath(commentPath));
+    setShownContext(contextDepth);
   }
 
   const parentCommentId = (() => {
-    if (commentPath) return +commentPath.split(".")[1]!;
+    if (commentPath) return +commentPath.split(".").at(-1)!;
     if (threadCommentId) return +threadCommentId;
     return undefined;
   })();
@@ -142,6 +149,17 @@ export default function Comments({
     return defaultCommentDepth;
   })();
 
+  // A permalink from a profile or the inbox knows at most one parent.
+  // Reddit's thread response contains the real ancestry of the target.
+  const resolvedPath =
+    commentPath &&
+    (comments.find((c) => c.comment.id === highlightedCommentId)?.comment
+      .path ??
+      commentPath);
+  const maxContext = resolvedPath
+    ? Math.max(0, getDepthFromCommentPath(resolvedPath) - shownContext)
+    : 0;
+
   const filteredComments = useMemo(() => {
     let potentialComments = comments;
 
@@ -149,7 +167,7 @@ export default function Comments({
     if (commentPath) {
       potentialComments = potentialComments.filter((c) => {
         if (
-          commentPath.split(".").includes(`${c.comment.id}`) &&
+          resolvedPath?.split(".").includes(`${c.comment.id}`) &&
           getDepthFromCommentPath(c.comment.path) >= maxContext
         )
           return true;
@@ -184,6 +202,7 @@ export default function Comments({
     return potentialComments;
   }, [
     commentPath,
+    resolvedPath,
     comments,
     highlightedCommentId,
     maxContext,
@@ -227,56 +246,54 @@ export default function Comments({
 
   const fetchComments = useCallback(
     async (refresh = false) => {
-      if (!ready) return;
+      if (!ready || loadingRef.current) return;
 
-      if (refresh) {
-        if (!cursor && loadingRef.current) return; // Still loading first page
-        finishedPagingRef.current = false;
-      } else {
-        if (loadingRef.current) return;
-        if (finishedPagingRef.current) return;
-      }
+      if (refresh) finishedPagingRef.current = false;
+      else if (finishedPagingRef.current) return;
 
       let response;
 
       const currentPage = refresh ? undefined : cursor;
 
-      const reqPostId = postId;
-      const reqCommentId = parentCommentId;
+      const controller = new AbortController();
+      request.current = controller;
+      const { signal } = controller;
       setLoading(true);
 
       try {
-        response = await client.getComments({
-          post_id: reqPostId,
-          parent_id: parentCommentId,
-          ...sortParams,
-          type_: "all",
-          limit: 60,
-          max_depth: maxDepth,
-          page_cursor: currentPage,
+        response = await client.getComments(
+          {
+            post_id: postId,
+            parent_id: parentCommentId,
+            ...(commentPath && { redditContext: 8 }),
+            ...sortParams,
+            type_: "all",
+            limit: 60,
+            max_depth: maxDepth,
+            page_cursor: currentPage,
+          },
+          { signal },
+        );
+      } catch {
+        if (signal.aborted) return;
+        presentToast({
+          message: "Problem fetching comments. Please try again.",
+          color: "danger",
         });
-      } catch (error) {
-        if (reqPostId === postId && reqCommentId === parentCommentId)
-          presentToast({
-            message: "Problem fetching comments. Please try again.",
-            color: "danger",
-          });
-
         setLoadFailed(true);
         if (refresh) {
           setComments([]);
           setCursor(undefined);
         }
-
-        throw error;
+        return;
       } finally {
-        setLoading(false);
+        if (!signal.aborted) setLoading(false);
       }
-
+      if (signal.aborted) return;
+      // Always show the comment that was asked for, even one that starts collapsed
+      if (highlightedCommentId)
+        dispatch(expandCommentPath([highlightedCommentId]));
       dispatch(receivedComments(response.data));
-
-      if (reqPostId !== postId || reqCommentId !== parentCommentId) return;
-
       const existingComments = refresh ? [] : comments;
 
       // Remove comments that are already received
@@ -300,7 +317,8 @@ export default function Comments({
         return false;
       });
 
-      if (!newComments.length) finishedPagingRef.current = true;
+      if (response.next_page == null || response.next_page === currentPage)
+        finishedPagingRef.current = true;
 
       const potentialComments = uniqBy(
         [...existingComments, ...newComments],
@@ -319,7 +337,9 @@ export default function Comments({
       dispatch,
       maxDepth,
       cursor,
+      commentPath,
       parentCommentId,
+      highlightedCommentId,
       postId,
       presentToast,
       sortParams,
@@ -334,7 +354,11 @@ export default function Comments({
     // See https://react.dev/learn/you-might-not-need-an-effect#fetching-data
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchCommentsEvent(true);
-  }, [sort, commentPath, postId, client, threadCommentId]);
+    return () => {
+      request.current?.abort();
+      loadingRef.current = false;
+    };
+  }, [sort, commentPath, postId, client, threadCommentId, ready, maxDepth]);
 
   const prependComments = useCallback(
     async (comments: CommentView[]) => {
@@ -385,11 +409,45 @@ export default function Comments({
 
   const getComments = useCallback(() => comments, [comments]);
 
-  const appendComments = useCallback((comments: CommentView[]) => {
-    setComments((existingComments) =>
-      uniqBy([...existingComments, ...comments], (c) => c.comment.id),
-    );
-  }, []);
+  const appendComments = useCallback(
+    (additional: CommentView[], expanded?: CommentView) => {
+      setComments((existing) => {
+        // Ignore an expansion that finished after changing sort or refreshing.
+        if (expanded && !existing.includes(expanded)) return existing;
+        const merged = uniqBy(
+          [...existing, ...additional],
+          (c) => c.comment.id,
+        );
+        if (!expanded) return merged;
+        const remaining = expanded.comment.moreReplies?.slice(100) ?? [];
+        const count = merged.filter((c) =>
+          c.comment.path.startsWith(expanded.comment.path + "."),
+        ).length;
+        return merged.map((c) =>
+          c !== expanded
+            ? c
+            : {
+                ...c,
+                comment: {
+                  ...c.comment,
+                  moreReplies: remaining,
+                  // A placeholder can count deleted or otherwise unavailable comments.
+                  // Once consumed, do not offer the same missing replies forever.
+                  child_count: remaining.length
+                    ? Math.max(c.comment.child_count, count + remaining.length)
+                    : merged.reduce((sum, item) => {
+                        const path = item.comment.path.split(".");
+                        return path.at(-2) === String(c.comment.id)
+                          ? sum + item.comment.child_count + 1
+                          : sum;
+                      }, 0),
+                },
+              },
+        );
+      });
+    },
+    [],
+  );
 
   useImperativeHandle(
     ref,
@@ -427,11 +485,7 @@ export default function Comments({
         key={comment.comment_view.comment.id}
         first={index === 0}
         rootIndex={index + 1} /* Plus header index = 0 */
-        baseDepth={
-          commentPath
-            ? Math.max(0, getDepthFromCommentPath(commentPath) - 2)
-            : comment.absoluteDepth
-        }
+        baseDepth={commentPath ? maxContext : comment.absoluteDepth}
       />
     ));
 
@@ -439,9 +493,9 @@ export default function Comments({
       tree.unshift(
         <LoadParentComments
           key="load-parent-comments"
-          setMaxContext={(maxContext) => {
+          onLoad={() => {
             preservePositionFromBottomInScrollView.save();
-            setMaxContext(maxContext);
+            setShownContext((current) => current + 5);
           }}
         />,
       );
@@ -482,11 +536,12 @@ export default function Comments({
   const commentsContextValue = useMemo(
     () => ({
       refresh: () => fetchComments(true),
+      sort,
       appendComments,
       prependComments,
       getComments,
     }),
-    [appendComments, prependComments, getComments, fetchComments],
+    [appendComments, prependComments, getComments, fetchComments, sort],
   );
 
   useEffect(() => {
@@ -545,12 +600,4 @@ export default function Comments({
       </div>
     </CommentsContext>
   );
-}
-
-function getCommentContextDepthForPath(
-  commentPath: string | undefined,
-): number {
-  return commentPath
-    ? getDepthFromCommentPath(commentPath) - MAX_COMMENT_PATH_CONTEXT_DEPTH
-    : 0;
 }

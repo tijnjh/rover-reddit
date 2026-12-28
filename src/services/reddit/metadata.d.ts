@@ -9,6 +9,9 @@ import type { Flair, GalleryItem } from "./types";
 // Keep Reddit-only information with its owning item through Redux, the
 // profile feeds and the gallery, including when a post is restored from disk.
 declare module "threadiverse" {
+  interface ListCommentsResponse {
+    threadPost?: ThreadPost;
+  }
   interface PostView {
     post: ThreadPost;
   }
@@ -23,6 +26,8 @@ declare module "threadiverse" {
     locked?: boolean;
     archived?: boolean;
     isSubmitter?: boolean;
+    moreReplies?: string[];
+    continueThread?: boolean;
   }
   interface Post {
     gallery?: GalleryItem[];

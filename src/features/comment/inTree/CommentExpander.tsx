@@ -36,7 +36,7 @@ export default function CommentExpander({
   missing,
 }: CommentExpanderProps) {
   const presentToast = useAppToast();
-  const { appendComments, getComments } = use(CommentsContext);
+  const { appendComments, getComments, sort } = use(CommentsContext);
   const client = useClient();
   const [loading, setLoading] = useState(false);
   const dispatch = useAppDispatch();
@@ -50,6 +50,19 @@ export default function CommentExpander({
     let response;
 
     try {
+      const ids = comment.comment.moreReplies;
+      if (ids?.length) {
+        const replies = await client.moreReplies(
+          comment.post,
+          ids,
+          sort ?? undefined,
+          comment.comment.path,
+        );
+        dispatch(receivedComments(replies));
+        appendComments(replies, comment);
+        return;
+      }
+
       response = await client.getComments({
         parent_id: comment.comment.id,
         type_: "all",
@@ -59,12 +72,12 @@ export default function CommentExpander({
             ? 1
             : Math.max(depth + 2, MAX_DEFAULT_COMMENT_DEPTH),
       });
-    } catch (error) {
+    } catch {
       presentToast({
         message: "Problem fetching more comments. Please try again.",
         color: "danger",
       });
-      throw error;
+      return;
     } finally {
       setLoading(false);
     }

@@ -49,7 +49,13 @@ function CommentSubtree({
           baseDepth={baseDepth}
         />
       ))}
-      {showMissing && comment.missing && comment.missing > 0 ? (
+      {showMissing && comment.comment_view.comment.continueThread ? (
+        <ContinueThread
+          depth={comment.absoluteDepth - baseDepth + 1}
+          absoluteDepth={comment.absoluteDepth + 1}
+          comment={comment}
+        />
+      ) : showMissing && comment.missing && comment.missing > 0 ? (
         <CommentExpander
           key={`${comment.comment_view.comment.id}--expand`}
           comment={comment.comment_view}
@@ -113,7 +119,9 @@ export default function CommentTree({
 
   const hasSubtree =
     comment.children.length > 0 ||
-    (showMissing && !!comment.missing && comment.missing > 0);
+    (showMissing &&
+      (!!comment.comment_view.comment.continueThread ||
+        (!!comment.missing && comment.missing > 0)));
 
   return (
     <>

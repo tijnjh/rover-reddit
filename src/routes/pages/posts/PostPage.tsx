@@ -7,9 +7,10 @@ import {
   IonToolbar,
   RefresherCustomEvent,
 } from "@ionic/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { CommentSort } from "#/features/comment/CommentSort";
+import { CommentsHandle } from "#/features/comment/inTree/Comments";
 import useFeedSort from "#/features/feed/sort/useFeedSort";
 import PostDetail from "#/features/post/detail/PostDetail";
 import { getPost } from "#/features/post/postSlice";
@@ -58,6 +59,7 @@ export function PostPageContent({
   threadCommentId,
   className,
 }: PostPageParams & { className?: string }) {
+  const commentsRef = useRef<CommentsHandle>(undefined);
   const buildGeneralBrowseLink = useBuildGeneralBrowseLink();
   const post = useAppSelector((state) => state.post.postById[id]);
   const client = useClient();
@@ -145,7 +147,9 @@ export function PostPageContent({
       <>
         <DocumentTitle>{post.post.name}</DocumentTitle>
         <PostDetail
+          key={id}
           post={post}
+          commentsRef={commentsRef}
           sort={sort}
           commentPath={commentPath}
           threadCommentId={threadCommentId}
@@ -187,7 +191,16 @@ export function PostPageContent({
           <IonButtons slot="end">
             {postIfFound && <MoreModActions post={postIfFound} />}
             <CommentSort sort={sort} setSort={setSort} />
-            {postIfFound && <MoreActions post={postIfFound} />}
+            {postIfFound && (
+              <MoreActions
+                post={postIfFound}
+                onReply={
+                  !commentPath && !threadCommentId
+                    ? (reply) => commentsRef.current?.prependComments([reply])
+                    : undefined
+                }
+              />
+            )}
           </IonButtons>
         </IonToolbar>
       </AppHeader>

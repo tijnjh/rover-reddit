@@ -7,17 +7,21 @@ import { InFeedContext } from "#/features/feed/Feed";
 import { ActionButton } from "#/features/post/actions/ActionButton";
 import HeaderEllipsisIcon from "#/features/shared/HeaderEllipsisIcon";
 
-import usePostActions from "./usePostActions";
+import usePostActions, { PostPageActions } from "./usePostActions";
 
-interface MoreActionsProps {
+interface MoreActionsProps extends PostPageActions {
   post: PostView;
   className?: string;
 }
 
-export default function MoreActions({ post, className }: MoreActionsProps) {
+export default function MoreActions({
+  post,
+  className,
+  onReply,
+}: MoreActionsProps) {
   const inFeed = use(InFeedContext);
   const Button = inFeed ? ActionButton : IonButton;
-  const openPostActions = usePostActions(post);
+  const openPostActions = usePostActions(post, { onReply });
 
   return (
     <>

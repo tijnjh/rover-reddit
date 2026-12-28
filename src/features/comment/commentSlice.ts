@@ -63,6 +63,9 @@ export const commentSlice = createSlice({
       if (comment.my_vote)
         state.commentVotesById[comment.comment.id] = comment.my_vote as 1 | -1;
     },
+    expandCommentPath(state, action: PayloadAction<number[]>) {
+      for (const id of action.payload) state.commentCollapsedById[id] = false;
+    },
     collapseUnlessToggled(state, action: PayloadAction<number[]>) {
       for (const id of action.payload) state.commentCollapsedById[id] ??= true;
     },
@@ -108,6 +111,7 @@ export const commentSlice = createSlice({
 export const {
   mutatedComment,
   toggleCommentCollapseState,
+  expandCommentPath,
   updateCommentVote,
   updateCommentSaved,
   resetComments,

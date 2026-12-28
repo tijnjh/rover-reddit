@@ -11,6 +11,7 @@ import {
   Notification,
   NotificationView,
   PageCursor,
+  Post,
   PostView,
   ProviderCapabilities,
   providerCapabilities,
@@ -160,10 +161,18 @@ export default class RedditClient extends BaseClient {
     return name;
   }
 
-  private async fetchLink(id: number): Promise<PostView> {
-    const listing = await this.http.get<Listing<LinkThing>>("/api/info", {
-      id: `t3_${this.postId36(id)}`,
-    });
+  private async fetchLink(
+    id: number,
+    id36 = this.postId36(id),
+    signal?: AbortSignal,
+  ): Promise<PostView> {
+    const listing = await this.http.get<Listing<LinkThing>>(
+      "/api/info",
+      {
+        id: `t3_${id36}`,
+      },
+      signal,
+    );
     const link = listing.data.children[0];
     if (!link) throw new UnsupportedError("Post not found");
     return postView(link.data);
@@ -172,10 +181,12 @@ export default class RedditClient extends BaseClient {
   private async fetchComment(
     id: number,
     id36 = this.commentId36(id),
+    signal?: AbortSignal,
   ): Promise<CommentView> {
     const listing = await this.http.get<Listing<Thing<"t1", RedditComment>>>(
       "/api/info",
       { id: `t1_${id36}` },
+      signal,
     );
     const found = listing.data.children[0];
     if (!found) throw new UnsupportedError("Comment not found");
@@ -527,9 +538,73 @@ export default class RedditClient extends BaseClient {
 
   // MARK: Comments
 
-  async getComments(payload: GetComments & RedditSortParams) {
+  // Reddit permits a single outstanding morechildren request per client.
+  private moreQueue: Promise<void> = Promise.resolve();
+
+  async moreReplies(
+    post: Post,
+    ids: string[],
+    sort: string | undefined,
+    parentPath = "0",
+    signal?: AbortSignal,
+  ) {
+    const request = this.moreQueue.then(() =>
+      this.http.get<{
+        json: { data: { things: CommentThing[] } };
+      }>(
+        "/api/morechildren",
+        {
+          api_type: "json",
+          link_id: `t3_${this.postId36(post.id)}`,
+          children: ids.slice(0, 100).join(","),
+          sort: commentSort(sort),
+          limit_children: false,
+        },
+        signal,
+      ),
+    );
+    this.moreQueue = request.then(
+      () => undefined,
+      () => undefined,
+    );
+    const things = (await request).json.data.things;
+    return flattenMoreChildren(things, post, parentPath);
+  }
+
+  async getComments(
+    payload: GetComments & RedditSortParams & { redditContext?: number },
+    options?: { signal?: AbortSignal | null },
+  ) {
+    const signal = options?.signal ?? undefined;
     const sort = commentSort(payload.redditSort ?? payload.sort);
     const data: CommentView[] = [];
+
+    // Subreddit and moderator comment feeds use ordinary Reddit cursors.
+    if (
+      !payload.post_id &&
+      !payload.parent_id &&
+      (payload.community_name ||
+        payload.community_id ||
+        payload.type_ === "moderator_view")
+    ) {
+      const name =
+        payload.community_name ??
+        (payload.community_id
+          ? this.subredditName(payload.community_id)
+          : "mod");
+      const listing = await this.http.get<Listing<Thing<"t1", RedditComment>>>(
+        `/r/${name}/comments`,
+        {
+          limit: limitOf(payload.limit),
+          after: after(payload.page_cursor),
+        },
+        signal,
+      );
+      return {
+        data: listing.data.children.map((thing) => commentView(thing.data)),
+        next_page: nextPage(listing),
+      };
+    }
 
     // Following pages of a thread
     if (typeof payload.page_cursor === "string") {
@@ -537,20 +612,20 @@ export default class RedditClient extends BaseClient {
         postId: string;
         ids: string[];
       };
-      const parentPost = (await this.fetchLink(toNumericId(postId))).post;
-      const response = await this.http.post<{
-        json: { data: { things: CommentThing[] } };
-      }>("/api/morechildren", {
-        api_type: "json",
-        link_id: `t3_${postId}`,
-        children: ids.slice(0, 100).join(","),
-        sort,
-        limit_children: false,
-      });
+      const parentPost = (
+        await this.fetchLink(toNumericId(postId), postId, signal)
+      ).post;
+      const replies = await this.moreReplies(
+        parentPost,
+        ids,
+        payload.redditSort ?? payload.sort,
+        "0",
+        signal,
+      );
       const rest = ids.slice(100);
 
       return {
-        data: flattenMoreChildren(response.json.data.things, parentPost),
+        data: replies,
         next_page: rest.length
           ? JSON.stringify({ postId, ids: rest })
           : undefined,
@@ -565,23 +640,32 @@ export default class RedditClient extends BaseClient {
 
     // A comment opened from a link: look up which thread it's in
     if (!postId && commentId)
-      postId = this.postId36((await this.fetchComment(commentId)).post.id);
+      postId = this.postId36(
+        (await this.fetchComment(commentId, undefined, signal)).post.id,
+      );
 
     if (!postId) return { data };
 
     const [links, comments] = await this.http.get<
       [Listing<LinkThing>, Listing<CommentThing>]
-    >(`/comments/${postId}`, {
-      comment: commentId ? this.commentId36(commentId) : undefined,
-      sort,
-      // Lemmy counts depth from the post, Reddit from the requested comment
-      depth: Math.min(payload.max_depth ?? 8, 10),
-      limit: commentId ? 200 : limitOf(payload.limit, 100),
-    });
+    >(
+      `/comments/${postId}`,
+      {
+        comment: commentId ? this.commentId36(commentId) : undefined,
+        context: payload.redditContext,
+        sort,
+        // Lemmy counts depth from the post, Reddit from the requested comment
+        depth: Math.min(payload.max_depth ?? 8, 10),
+        limit: commentId ? 200 : limitOf(payload.limit, 100),
+      },
+      signal,
+    );
 
     const parentPost = postView(links.data.children[0]!.data).post;
     const parentPath =
-      stored?.split(":")[1]?.split(".").slice(0, -1).join(".") || "0";
+      payload.redditContext != null
+        ? "0"
+        : stored?.split(":")[1]?.split(".").slice(0, -1).join(".") || "0";
     const more = flattenComments(
       comments.data.children,
       parentPath,
@@ -591,6 +675,7 @@ export default class RedditClient extends BaseClient {
 
     return {
       data,
+      threadPost: parentPost,
       next_page: more.length
         ? JSON.stringify({ postId, ids: more })
         : undefined,
@@ -926,18 +1011,26 @@ export default class RedditClient extends BaseClient {
     }
   }
 
-  async resolveObject(payload: { q: string }) {
+  async resolveObject(
+    payload: { q: string },
+    options?: { signal?: AbortSignal },
+  ) {
     const target = parseRedditLink(payload.q);
     switch (target?.type) {
       case "post":
         return {
-          post: await this.fetchLink(toNumericId(target.postId)),
+          post: await this.fetchLink(
+            toNumericId(target.postId),
+            target.postId,
+            options?.signal,
+          ),
         };
       case "comment":
         return {
           comment: await this.fetchComment(
             toNumericId(target.commentId),
             target.commentId,
+            options?.signal,
           ),
         };
       case "community":

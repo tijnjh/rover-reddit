@@ -17,7 +17,7 @@ import {
   trashOutline,
 } from "ionicons/icons";
 import { use, useCallback } from "react";
-import { PostView } from "threadiverse";
+import { CommentView, PostView } from "threadiverse";
 
 import { userHandleSelector } from "#/features/auth/authSelectors";
 import { SharedDialogContext } from "#/features/auth/SharedDialogContext";
@@ -51,7 +51,14 @@ import {
   voteOnPost,
 } from "../postSlice";
 
-export default function usePostActions(post: PostView) {
+export interface PostPageActions {
+  onReply?: (reply: CommentView) => void;
+}
+
+export default function usePostActions(
+  post: PostView,
+  { onReply }: PostPageActions = {},
+) {
   const inFeed = use(InFeedContext);
   const [presentActionSheet] = useIonActionSheet();
   const [presentSecondaryActionSheet] = useIonActionSheet();
@@ -203,8 +210,9 @@ export default function usePostActions(post: PostView) {
               return;
             }
 
-            // Not viewing comments, so no feed update
-            presentCommentReply(post);
+            presentCommentReply(post).then((reply) => {
+              if (reply) onReply?.(reply);
+            });
           },
         },
         {
@@ -310,6 +318,7 @@ export default function usePostActions(post: PostView) {
     buildGeneralBrowseLink,
     dispatch,
     post,
+    onReply,
     presentActionSheet,
     presentCommentReply,
     presentCreateCrosspost,

@@ -100,6 +100,7 @@ export default function CommentHeader({
           <>
             <div className={styles.deletedLabel}>
               <PersonLink
+                disabled={collapsed}
                 person={commentView.creator}
                 opId={
                   comment.isSubmitter
@@ -123,6 +124,7 @@ export default function CommentHeader({
             <div className={styles.deletedLabel}>
               mod removed{" "}
               <PersonLink
+                disabled={collapsed}
                 person={commentView.creator}
                 opId={
                   comment.isSubmitter
@@ -144,6 +146,7 @@ export default function CommentHeader({
         return (
           <>
             <PersonLink
+              disabled={collapsed}
               className={styles.personLink}
               person={commentView.creator}
               opId={
@@ -160,7 +163,11 @@ export default function CommentHeader({
             {tagsEnabled && trackVotesEnabled && (
               <UserScore person={commentView.creator} />
             )}
-            <Vote className={styles.commentVote} item={commentView} />
+            <Vote
+              disabled={collapsed}
+              className={styles.commentVote}
+              item={commentView}
+            />
             <Edited item={commentView} />
             {tagsEnabled ? (
               <UserTag person={commentView.creator}>

@@ -4,25 +4,20 @@ import { commentView } from "./convert";
 import { toNumericId } from "./ids";
 import { CommentThing, RedditComment } from "./types";
 
-/** Number of comments below (not including) this one, loaded or not */
+/** Number of descendants, including replies Reddit has withheld. */
 function countChildren(data: RedditComment): number {
   if (!data.replies) return 0;
-
   return data.replies.data.children.reduce(
     (sum, child) =>
       sum +
       (child.kind === "more"
-        ? child.data.count
+        ? Math.max(child.data.count, child.data.children.length)
         : 1 + countChildren(child.data)),
     0,
   );
 }
 
-/**
- * Turns Reddit's nested reply tree into Lemmy's flat list with paths.
- *
- * @returns ids of top level comments Reddit withheld, for the next page
- */
+/** Root placeholders are pages. Reply placeholders belong to their parent. */
 export function flattenComments(
   things: CommentThing[],
   parentPath: string,
@@ -30,65 +25,66 @@ export function flattenComments(
   out: CommentView[],
 ): string[] {
   const more: string[] = [];
-
   for (const thing of things) {
     if (thing.kind === "more") {
-      if (parentPath === "0") more.push(...thing.data.children);
+      more.push(...thing.data.children);
       continue;
     }
-
     const path = `${parentPath}.${toNumericId(thing.data.id)}`;
-
-    out.push(
-      commentView(thing.data, {
-        path,
-        childCount: countChildren(thing.data),
-        parentPost,
-      }),
-    );
-
-    if (thing.data.replies)
-      flattenComments(thing.data.replies.data.children, path, parentPost, out);
+    const view = commentView(thing.data, {
+      path,
+      childCount: countChildren(thing.data),
+      parentPost,
+    });
+    out.push(view);
+    if (!thing.data.replies) continue;
+    const children = thing.data.replies.data.children;
+    const deferred = flattenComments(children, path, parentPost, out);
+    if (deferred.length) view.comment.moreReplies = deferred;
+    if (
+      children.some(
+        (child) => child.kind === "more" && !child.data.children.length,
+      )
+    )
+      view.comment.continueThread = true;
   }
-
   return more;
 }
 
 /**
- * /api/morechildren returns a flat list in tree order
+ * morechildren returns a flat list. Group by fullname before walking it so
+ * children are correctly attached even when their parent follows them.
  */
 export function flattenMoreChildren(
   things: CommentThing[],
   parentPost: Post | undefined,
+  parentPath = "0",
 ): CommentView[] {
-  const comments = things.flatMap((t) => (t.kind === "t1" ? [t.data] : []));
-  const paths = new Map<string, string>();
-  const childCounts = new Map<string, number>();
-
-  for (const data of comments) {
-    const parentPath = paths.get(data.parent_id) ?? "0";
-    paths.set(data.name, `${parentPath}.${toNumericId(data.id)}`);
-  }
-
-  const addCount = (parent: string, amount: number) => {
-    for (let name: string | undefined = parent; name && paths.has(name);) {
-      childCounts.set(name, (childCounts.get(name) ?? 0) + amount);
-      name = comments.find((c) => c.name === name)?.parent_id;
-    }
-  };
-
+  const parents = new Map<string, CommentThing[]>();
   for (const thing of things) {
-    addCount(
-      thing.data.parent_id,
-      thing.kind === "more" ? thing.data.count : 1,
-    );
+    if (thing.kind === "t1") parents.set(thing.data.name, []);
   }
-
-  return comments.map((data) =>
-    commentView(data, {
-      path: paths.get(data.name)!,
-      childCount: childCounts.get(data.name) ?? 0,
-      parentPost,
-    }),
-  );
+  const roots: CommentThing[] = [];
+  for (const thing of things) {
+    const siblings = parents.get(thing.data.parent_id) ?? roots;
+    if (thing.kind === "more") {
+      siblings.push(thing);
+      continue;
+    }
+    const children = parents.get(thing.data.name)!;
+    if (thing.data.replies) children.push(...thing.data.replies.data.children);
+    siblings.push({
+      kind: "t1",
+      data: {
+        ...thing.data,
+        replies: {
+          kind: "Listing",
+          data: { children, after: null, before: null },
+        },
+      },
+    });
+  }
+  const out: CommentView[] = [];
+  flattenComments(roots, parentPath, parentPost, out);
+  return out;
 }

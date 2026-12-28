@@ -10,20 +10,15 @@ import commentStyles from "../Comment.module.css";
 import styles from "./LoadParentComments.module.css";
 
 interface LoadParentCommentsProps {
-  setMaxContext: React.Dispatch<React.SetStateAction<number>>;
+  onLoad: () => void;
 }
 
 export default function LoadParentComments({
-  setMaxContext,
+  onLoad,
 }: LoadParentCommentsProps) {
   return (
     <>
-      <IonItem
-        className={commentStyles.commentItem}
-        onClick={() => {
-          setMaxContext((maxContext) => maxContext - 5);
-        }}
-      >
+      <IonItem className={commentStyles.commentItem} onClick={onLoad}>
         <PositionedContainer depth={0}>
           <CommentContainer depth={0}>
             <div className={styles.moreRepliesBlock}>

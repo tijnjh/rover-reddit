@@ -29,7 +29,11 @@ export function buildBaseClientUrl(url: string): string {
 export type Client = ThreadiverseClient &
   Pick<
     RedditClient,
-    "listPersonHidden" | "setPostsHidden" | "unhideAllPosts" | "voteOnComment"
+    | "listPersonHidden"
+    | "moreReplies"
+    | "setPostsHidden"
+    | "unhideAllPosts"
+    | "voteOnComment"
   >;
 
 export function getClient(_url: string, jwt?: string): Client {
