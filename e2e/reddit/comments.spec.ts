@@ -88,6 +88,43 @@ test("opens pasted comment permalinks and honors parent context", async ({
   await expect(page.getByText("Grandparent")).toBeVisible();
 });
 
+test("finds post text, matching authors and collapsed replies in place", async ({
+  page,
+  reddit,
+}) => {
+  reddit.posts[0]!.data.selftext = "Which binoculars are best?";
+  await page.goto(post);
+  await page.getByText("Find a dark spot away from city lights.").click();
+  await expect(page.getByText("Take binoculars too.")).toBeHidden();
+  await page.getByRole("button", { name: "Find in Comments" }).click();
+  const field = page.getByRole("searchbox", { name: "Find in Comments" });
+  await field.fill("binoculars");
+  await expect(
+    page.getByRole("status").filter({ hasText: "1 of 2" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Next result" }).click();
+  await expect(page.locator("[data-find-match]")).toContainText(
+    "Take binoculars too.",
+  );
+  await expect(page.getByText("Take binoculars too.")).toBeVisible();
+  await field.fill("u/orion");
+  await expect(page.locator("[data-find-match]")).toContainText(
+    "Find a dark spot",
+  );
+  await field.fill("no-result");
+  await expect(page.getByText("No results")).toBeVisible();
+  await field.press("Escape");
+  await expect(field).toBeHidden();
+  await expect(page.locator("[data-find-match]")).toHaveCount(0);
+  await page.getByRole("button", { name: "More options" }).first().click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Find in Comments" })
+    .click();
+  await expect(field).toBeVisible();
+  await page.getByRole("button", { name: "Done" }).click();
+});
+
 test("keeps discussions available after the author deletes their account", async ({
   page,
   reddit,

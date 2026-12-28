@@ -13,6 +13,7 @@ import {
   peopleOutline,
   personOutline,
   repeatOutline,
+  searchOutline,
   textOutline,
   trashOutline,
 } from "ionicons/icons";
@@ -52,12 +53,13 @@ import {
 } from "../postSlice";
 
 export interface PostPageActions {
+  onFind?: () => void;
   onReply?: (reply: CommentView) => void;
 }
 
 export default function usePostActions(
   post: PostView,
-  { onReply }: PostPageActions = {},
+  { onFind, onReply }: PostPageActions = {},
 ) {
   const inFeed = use(InFeedContext);
   const [presentActionSheet] = useIonActionSheet();
@@ -97,6 +99,11 @@ export default function usePostActions(
     presentActionSheet({
       cssClass: "left-align-buttons",
       buttons: compact([
+        onFind && {
+          text: "Find in Comments",
+          icon: searchOutline,
+          handler: onFind,
+        },
         canModerate && {
           text: "Moderator",
           icon: getModIcon(canModerate),
@@ -318,6 +325,7 @@ export default function usePostActions(
     buildGeneralBrowseLink,
     dispatch,
     post,
+    onFind,
     onReply,
     presentActionSheet,
     presentCommentReply,

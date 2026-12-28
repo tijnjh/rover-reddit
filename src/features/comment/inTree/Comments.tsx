@@ -11,7 +11,7 @@ import React, {
   useState,
 } from "react";
 import { useLocation } from "react-router";
-import { CommentView, PageCursor } from "threadiverse";
+import { CommentView, PageCursor, PostView } from "threadiverse";
 import { VListHandle } from "virtua";
 
 import FeedLoadMoreFailed from "#/features/feed/endItems/FeedLoadMoreFailed";
@@ -34,6 +34,7 @@ import { useAppDispatch, useAppSelector } from "#/store";
 import { type CommentHighlight } from "../Comment";
 import { expandCommentPath, receivedComments } from "../commentSlice";
 import { VgerCommentSortType } from "../CommentSort";
+import CommentFinder from "./CommentFinder";
 import { CommentsContext } from "./CommentsContext";
 import CommentTree, { MAX_COMMENT_DEPTH } from "./CommentTree";
 import LoadParentComments from "./LoadParentComments";
@@ -49,7 +50,9 @@ export interface CommentsHandle {
 
 interface CommentsProps {
   header: React.ReactNode;
-  postId: number;
+  post: PostView;
+  finding: boolean;
+  setFinding: (value: boolean) => void;
   commentPath?: string;
   threadCommentId?: string;
   sort: VgerCommentSortType | null | undefined;
@@ -68,7 +71,9 @@ interface CommentsProps {
 
 export default function Comments({
   header,
-  postId,
+  post,
+  finding,
+  setFinding,
   commentPath,
   sort,
   bottomPadding,
@@ -77,6 +82,7 @@ export default function Comments({
   virtualEnabled,
   unreadAfter,
 }: CommentsProps) {
+  const postId = post.post.id;
   const dispatch = useAppDispatch();
   const [cursor, setCursor] = useState<PageCursor | undefined>();
   const [loading, _setLoading] = useState(true);
@@ -94,6 +100,24 @@ export default function Comments({
 
   const scrollViewContainerRef = useRef<HTMLDivElement>(null);
   const virtuaRef = useRef<VListHandle>(null);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "f")
+        return;
+      if (
+        !scrollViewContainerRef.current?.getClientRects().length ||
+        scrollViewContainerRef.current.closest(
+          ".ion-page-hidden, .ion-hide, [aria-hidden=true]",
+        )
+      )
+        return;
+      event.preventDefault();
+      setFinding(true);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [setFinding]);
 
   const sortParams = useFeedSortParams("comments", sort);
 
@@ -388,7 +412,7 @@ export default function Comments({
   }, [sort, commentPath, postId, client, threadCommentId, ready, maxDepth]);
 
   useEffect(() => {
-    if (sort !== "Live" || !isListAtTop || loadFailed) return;
+    if (sort !== "Live" || !isListAtTop || finding || loadFailed) return;
     const timer = window.setInterval(() => {
       const container = scrollViewContainerRef.current;
       if (
@@ -400,7 +424,7 @@ export default function Comments({
       fetchCommentsEvent(true, true);
     }, 10000);
     return () => window.clearInterval(timer);
-  }, [sort, isListAtTop, loadFailed]);
+  }, [sort, isListAtTop, finding, loadFailed]);
 
   const prependComments = useCallback(
     async (comments: CommentView[]) => {
@@ -611,6 +635,16 @@ export default function Comments({
 
   return (
     <CommentsContext value={commentsContextValue}>
+      {finding && (
+        <CommentFinder
+          post={post}
+          tree={commentTree}
+          startIndex={maxContext ? 2 : 1}
+          scrollRef={scrollViewContainerRef}
+          listRef={virtuaRef}
+          onClose={() => setFinding(false)}
+        />
+      )}
       <IonRefresher
         slot="fixed"
         onIonRefresh={handleRefresh}

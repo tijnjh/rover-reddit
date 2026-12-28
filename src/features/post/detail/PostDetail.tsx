@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { PostView } from "threadiverse";
 
 import { VgerCommentSortType } from "#/features/comment/CommentSort";
+import { FindInCommentsButton } from "#/features/comment/inTree/CommentFinder";
 import Comments, { CommentsHandle } from "#/features/comment/inTree/Comments";
 import JumpFab from "#/features/comment/inTree/JumpFab";
 import { useAppDispatch, useAppSelector } from "#/store";
@@ -13,6 +14,8 @@ import ViewAllComments from "./ViewAllComments";
 interface PostDetailProps {
   post: PostView;
   commentsRef: React.RefObject<CommentsHandle | undefined>;
+  finding: boolean;
+  setFinding: (value: boolean) => void;
   sort: VgerCommentSortType | null | undefined;
 
   commentPath: string | undefined;
@@ -23,6 +26,8 @@ interface PostDetailProps {
 export default function PostDetail({
   post,
   commentsRef,
+  finding,
+  setFinding,
   sort,
   commentPath,
   threadCommentId,
@@ -69,15 +74,23 @@ export default function PostDetail({
       <Comments
         ref={commentsRef}
         header={
-          <PostHeader
-            post={post}
-            onPrependComment={(comment) =>
-              commentsRef.current?.prependComments([comment])
-            }
-            key="post-header"
-          />
+          <div key="post-header">
+            {isFullPostView && (
+              <FindInCommentsButton onFind={() => setFinding(true)} />
+            )}
+            <div data-find-post>
+              <PostHeader
+                post={post}
+                onPrependComment={(comment) =>
+                  commentsRef.current?.prependComments([comment])
+                }
+              />
+            </div>
+          </div>
         }
-        postId={post.post.id}
+        post={post}
+        finding={finding}
+        setFinding={setFinding}
         commentPath={commentPath}
         threadCommentId={threadCommentId}
         sort={sort}
@@ -88,7 +101,7 @@ export default function PostDetail({
         }
       />
       {commentPath && <ViewAllComments onHeight={onHeight} />}
-      {isFullPostView && showJumpButton && <JumpFab />}
+      {isFullPostView && !finding && showJumpButton && <JumpFab />}
     </>
   );
 }

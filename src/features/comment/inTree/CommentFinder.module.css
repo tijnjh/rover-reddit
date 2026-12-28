@@ -1,0 +1,81 @@
+.open,
+.field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 9px;
+  background: rgba(118, 118, 128, 0.12);
+  border-radius: 10px;
+  color: var(--ion-color-medium);
+  font-size: 16px;
+  ion-icon {
+    flex-shrink: 0;
+    font-size: 18px;
+  }
+}
+
+.open {
+  width: calc(100% - 32px);
+  margin: 8px 16px;
+}
+
+.bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--ion-toolbar-background, var(--ion-background-color));
+  border-bottom: 0.5px solid var(--ion-border-color);
+  padding: 5px max(8px, var(--ion-safe-area-right)) 5px
+    max(12px, var(--ion-safe-area-left));
+
+  button {
+    background: transparent;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    color: var(--ion-color-primary);
+    min-width: 35px;
+    min-height: 40px;
+    padding: 0 4px;
+
+    &:disabled {
+      opacity: 0.35;
+    }
+    ion-icon {
+      font-size: 22px;
+    }
+  }
+}
+.field {
+  min-width: 0;
+  flex: 1;
+  input {
+    min-width: 0;
+    flex: 1;
+    color: var(--ion-text-color);
+    outline: none;
+    border: 0;
+    padding: 0;
+    background: none;
+    user-select: text;
+  }
+  span {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}
+
+:global([data-find-match]) {
+  outline: 2px solid #efa721;
+  outline-offset: -2px;
+}
+::highlight(rover-comment-match) {
+  background: #ffda60;
+  color: black;
+}

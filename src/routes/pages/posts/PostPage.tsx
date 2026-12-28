@@ -60,6 +60,7 @@ export function PostPageContent({
   threadCommentId,
   className,
 }: PostPageParams & { className?: string }) {
+  const [finding, setFinding] = useState(false);
   const commentsRef = useRef<CommentsHandle>(undefined);
   const buildGeneralBrowseLink = useBuildGeneralBrowseLink();
   const post = useAppSelector((state) => state.post.postById[id]);
@@ -130,6 +131,8 @@ export function PostPageContent({
           key={id}
           post={post}
           commentsRef={commentsRef}
+          finding={finding}
+          setFinding={setFinding}
           sort={sort}
           commentPath={commentPath}
           threadCommentId={threadCommentId}
@@ -167,6 +170,7 @@ export function PostPageContent({
             {postIfFound && (
               <MoreActions
                 post={postIfFound}
+                onFind={() => setFinding(true)}
                 onReply={
                   !commentPath && !threadCommentId
                     ? (reply) => commentsRef.current?.prependComments([reply])

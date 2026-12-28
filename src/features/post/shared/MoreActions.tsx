@@ -17,11 +17,12 @@ interface MoreActionsProps extends PostPageActions {
 export default function MoreActions({
   post,
   className,
+  onFind,
   onReply,
 }: MoreActionsProps) {
   const inFeed = use(InFeedContext);
   const Button = inFeed ? ActionButton : IonButton;
-  const openPostActions = usePostActions(post, { onReply });
+  const openPostActions = usePostActions(post, { onFind, onReply });
 
   return (
     <>
