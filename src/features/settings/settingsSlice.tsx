@@ -276,7 +276,7 @@ const baseState: SettingsState = {
       rememberCommunitySort: false,
       showCollapsed: false,
       showCommentImages: true,
-      showJumpButton: false,
+      showJumpButton: true,
       sort: {
         lemmyv0: "Best",
         lemmyv1: "Hot",
