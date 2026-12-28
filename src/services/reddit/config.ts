@@ -10,6 +10,7 @@ export const SCOPES = [
   "account",
   "identity",
   "edit",
+  "flair",
   "history",
   "modposts",
   "mysubreddits",
@@ -53,3 +54,9 @@ export const authBase = () =>
 
 export const apiBase = () =>
   needsProxy() ? "/_reddit/api" : "https://oauth.reddit.com";
+
+/** Where Reddit has images uploaded to before they're posted */
+export const UPLOADS =
+  "https://reddit-uploaded-media.s3-accelerate.amazonaws.com";
+
+export const uploadBase = () => (needsProxy() ? "/_reddit/upload/" : UPLOADS);

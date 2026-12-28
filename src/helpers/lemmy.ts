@@ -10,7 +10,6 @@ import {
 } from "threadiverse";
 
 import { parseJWT } from "./jwt";
-import { quote } from "./markdown";
 import { escapeStringForRegex } from "./regex";
 import { parseUrl } from "./url";
 
@@ -328,22 +327,6 @@ export function getCrosspostUrl(post: Post): string | undefined {
   const matches = post.body.match(CROSS_POST_REGEX);
 
   return matches?.[1];
-}
-
-export function buildCrosspostBody(post: Post, includeTitle = true): string {
-  let header = `cross-posted from: ${post.ap_id}`;
-
-  if (includeTitle) {
-    header += `\n\n${quote(post.name)}`;
-  }
-
-  if (!post.body) return header;
-
-  header += `\n${includeTitle ? ">" : ""}\n`;
-
-  header += quote(post.body.trim());
-
-  return header;
 }
 
 export function isPost(item: PostView | CommentView): item is PostView {

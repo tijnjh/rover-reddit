@@ -10,7 +10,9 @@ interface CustomLimit {
   maxHeight: number;
 }
 
-const CUSTOM_LIMITS: Record<string, CustomLimit> = {};
+const CUSTOM_LIMITS: Record<string, CustomLimit> = {
+  "reddit.com": { maxFileSize: 19_000_000, maxWidth: 8_000, maxHeight: 8_000 },
+};
 
 // Lemmy default is 1MB
 const DEFAULT_LIMIT: CustomLimit = {

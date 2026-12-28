@@ -16,6 +16,8 @@ export async function onRequest({ request }) {
     target = "https://www.reddit.com";
   else if (url.pathname.startsWith("/_reddit/api/"))
     target = "https://oauth.reddit.com";
+  else if (url.pathname === "/_reddit/upload/" && request.method === "POST")
+    target = "https://reddit-uploaded-media.s3-accelerate.amazonaws.com";
   else return new Response("Not found", { status: 404 });
 
   const headers = new Headers({ "User-Agent": USER_AGENT });
@@ -25,7 +27,9 @@ export async function onRequest({ request }) {
   }
 
   const response = await fetch(
-    target + url.pathname.replace(/^\/_reddit\/(auth|api)/, "") + url.search,
+    target +
+      url.pathname.replace(/^\/_reddit\/(auth|api|upload)/, "") +
+      url.search,
     {
       method: request.method,
       headers,

@@ -42,11 +42,6 @@ export const allNSFWHidden: AppToastOptions = {
   color: "success",
 };
 
-export const problemFetchingTitle: AppToastOptions = {
-  message: "Unable to fetch title",
-  color: "warning",
-};
-
 export function buildBlockedUser(blocked: boolean): AppToastOptions {
   return {
     ...shortSuccessDefaults,

@@ -239,6 +239,30 @@ describe("RedditClient", () => {
     expect(requests.at(-1)!.url).toContain("/user/alice/m/tech/new?");
   });
 
+  it("only edits what Reddit allows", async () => {
+    const reddit = client();
+    const id = parseInt("abc", 36);
+    const { post_view } = await reddit.getPost({ id });
+    requests.length = 0;
+
+    await reddit.editPost({
+      post_id: id,
+      body: "^new text^",
+      nsfw: post_view.post.nsfw,
+      spoiler: !post_view.post.spoiler,
+    });
+
+    const endpoints = requests
+      .filter(({ body }) => body)
+      .map(({ url }) => url.split("?")[0]!.split("/").at(-1));
+
+    // Reddit only lets the text of a self post change
+    expect(endpoints).toEqual([
+      ...(post_view.post.url ? [] : ["editusertext"]),
+      post_view.post.spoiler ? "unspoiler" : "spoiler",
+    ]);
+  });
+
   it("round trips the account pointer", () => {
     expect(usernameFromJwt(buildAccountJwt("some_user-1"))).toBe("some_user-1");
   });

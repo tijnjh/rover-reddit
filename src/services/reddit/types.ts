@@ -183,6 +183,18 @@ export interface RedditUser {
   subreddit?: { public_description?: string; title?: string };
 }
 
+export interface RedditFlairTemplate {
+  id: string;
+  text: string;
+}
+
+interface RedditUploadForm {
+  fields: { name: string; value: string }[];
+}
+
+/** Reddit wraps the form in `args` for some uploads, but not for others */
+export type RedditUploadLease = RedditUploadForm | { args: RedditUploadForm };
+
 export interface RedditUserList {
   kind: "UserList";
   data: { children: { id: string; name: string }[] };

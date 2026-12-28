@@ -15,12 +15,10 @@ import {
   IonTitle,
   IonToggle,
   IonToolbar,
-  useIonAlert,
 } from "@ionic/react";
 import { startCase } from "es-toolkit";
-import { accessibility, cameraOutline } from "ionicons/icons";
+import { cameraOutline } from "ionicons/icons";
 import { useEffect, useMemo, useState } from "react";
-import { CreatePost, EditPost } from "threadiverse";
 
 import AppHeader from "#/features/shared/AppHeader";
 import { deletePendingImageUploads } from "#/features/shared/markdown/editing/uploadImageSlice";
@@ -31,18 +29,16 @@ import { isAndroid } from "#/helpers/device";
 import { displayHandle } from "#/helpers/displayHandle";
 import { getRemoteHandle } from "#/helpers/lemmy";
 import { useBuildGeneralBrowseLink } from "#/helpers/routes";
-import {
-  buildPostCreated,
-  postEdited,
-  problemFetchingTitle,
-} from "#/helpers/toastMessages";
+import { buildPostCreated, postEdited } from "#/helpers/toastMessages";
 import { isUrlImage, isValidUrl } from "#/helpers/url";
 import useAppToast from "#/helpers/useAppToast";
 import useClient from "#/helpers/useClient";
 import { useOptimizedIonRouter } from "#/helpers/useOptimizedIonRouter";
+import { LinkFlair } from "#/services/reddit/RedditClient";
 import { useAppDispatch } from "#/store";
 
 import { receivedPosts } from "../postSlice";
+import LinkFlairItem from "./LinkFlairItem";
 import NewPostText from "./NewPostText";
 import PhotoPreview from "./PhotoPreview";
 import { PostEditorProps } from "./PostEditor";
@@ -51,7 +47,7 @@ import styles from "./PostEditorRoot.module.css";
 
 type PostType = "media" | "link" | "text";
 
-const MAX_TITLE_LENGTH = 200;
+const MAX_TITLE_LENGTH = 300;
 
 export default function PostEditorRoot({
   setCanDismiss,
@@ -60,7 +56,6 @@ export default function PostEditorRoot({
 }: PostEditorProps) {
   const dispatch = useAppDispatch();
   const { uploadImage } = useUploadImage("post-content");
-  const [presentAlert] = useIonAlert();
   const router = useOptimizedIonRouter();
   const buildGeneralBrowseLink = useBuildGeneralBrowseLink();
 
@@ -97,37 +92,31 @@ export default function PostEditorRoot({
 
   const initialTitle = existingPost?.post.name ?? "";
 
-  const initialAltText = existingPost?.post.alt_text ?? "";
-
   const initialUrl = initialImage ? "" : (existingPost?.post.url ?? "");
 
   const initialText = existingPost?.post.body ?? "";
 
   const initialNsfw = existingPost?.post.nsfw ?? false;
 
+  const initialSpoiler = existingPost?.post.spoiler ?? false;
+
   const [postType, setPostType] = useState<PostType>(initialPostType);
   const client = useClient();
   const presentToast = useAppToast();
   const [loading, setLoading] = useState(false);
   const [title, setTitle] = useState(initialTitle);
-  const [altText, setAltText] = useState(initialAltText);
   const [url, setUrl] = useState(initialUrl);
   const [text, setText] = useState(initialText);
   const [nsfw, setNsfw] = useState(initialNsfw);
+  const [spoiler, setSpoiler] = useState(initialSpoiler);
+  const [sendReplies, setSendReplies] = useState(true);
+  const [flair, setFlair] = useState<LinkFlair | undefined>();
 
   const [photoUrl, setPhotoUrl] = useState(initialImage ?? "");
   const [photoPreviewURL, setPhotoPreviewURL] = useState<string | undefined>(
     initialImage,
   );
-  const [isPreviewVideo, setIsPreviewVideo] = useState(false);
   const [photoUploading, setPhotoUploading] = useState(false);
-
-  const showAutofill = !!url && isValidUrl(url) && !title;
-
-  const showNsfwToggle = !!(
-    (postType === "media" && photoPreviewURL) ||
-    (postType === "link" && url)
-  );
 
   useEffect(() => {
     return () => {
@@ -144,7 +133,9 @@ export default function PostEditorRoot({
         title === initialTitle &&
         url === initialUrl &&
         photoPreviewURL === initialImage &&
-        initialNsfw === (showNsfwToggle && nsfw), // if not showing toggle, it's not nsfw
+        initialNsfw === nsfw &&
+        initialSpoiler === spoiler &&
+        !flair,
     );
   }, [
     initialPostType,
@@ -159,12 +150,15 @@ export default function PostEditorRoot({
     initialUrl,
     initialImage,
     initialNsfw,
-    showNsfwToggle,
     nsfw,
+    initialSpoiler,
+    spoiler,
+    flair,
   ]);
 
   function canSubmit() {
     if (!title) return false;
+    if (existingPost) return true;
 
     switch (postType) {
       case "link":
@@ -202,29 +196,18 @@ export default function PostEditorRoot({
       }
     })();
 
-    const postAltText = (() => {
-      switch (postType) {
-        case "link":
-        default:
-          return undefined;
-        case "media":
-          return altText;
-      }
-    })();
-
     let errorMessage: string | undefined;
 
     if (!title) {
       errorMessage = "Please add a title to your post.";
-    } else if (title.length < 3) {
-      errorMessage = "Post title must contain at least three characters.";
     } else if (
+      !existingPost &&
       postType === "link" &&
       (!url || !isValidUrl(url, { allowRelative: false }))
     ) {
       errorMessage =
         "Please add a valid URL to your post (start with https://).";
-    } else if (postType === "media" && !photoUrl) {
+    } else if (!existingPost && postType === "media" && !photoUrl) {
       errorMessage = "Please add a photo to your post.";
     } else if (!canSubmit()) {
       errorMessage =
@@ -245,13 +228,12 @@ export default function PostEditorRoot({
 
     let postResponse;
 
-    const payload: Omit<CreatePost & EditPost, "post_id" | "community_id"> = {
-      custom_thumbnail: existingPost?.post.thumbnail_url,
+    const payload = {
       name: title,
       url: postUrl,
       body: text,
-      nsfw: showNsfwToggle && nsfw,
-      alt_text: postAltText,
+      nsfw,
+      spoiler,
     };
 
     try {
@@ -263,6 +245,8 @@ export default function PostEditorRoot({
       } else {
         postResponse = await client.createPost({
           community_id: community.id,
+          sendReplies,
+          flair,
           ...payload,
         });
       }
@@ -304,7 +288,6 @@ export default function PostEditorRoot({
 
   async function receivedImage(image: File) {
     setPhotoPreviewURL(URL.createObjectURL(image));
-    setIsPreviewVideo(image.type.startsWith("video/"));
     setPhotoUploading(true);
 
     let imageUrl;
@@ -336,51 +319,6 @@ export default function PostEditorRoot({
   function clearImage() {
     setPhotoUrl("");
     setPhotoPreviewURL(undefined);
-    setIsPreviewVideo(false);
-  }
-
-  async function fetchPostTitle() {
-    let metadata;
-
-    try {
-      ({ metadata } = await client.getSiteMetadata({
-        url,
-      }));
-    } catch (error) {
-      presentToast(problemFetchingTitle);
-      throw error;
-    }
-
-    if (!metadata.title) {
-      presentToast(problemFetchingTitle);
-      return;
-    }
-
-    setTitle(metadata.title?.slice(0, MAX_TITLE_LENGTH));
-  }
-
-  async function openCaptionPrompt() {
-    presentAlert({
-      message: "Add an accessible caption",
-      inputs: [
-        {
-          type: "textarea",
-          value: altText,
-          placeholder: "Fluffy fur blankets the feline",
-          name: "altText",
-          attributes: { rows: 3 },
-        },
-      ],
-      buttons: [
-        { text: "Cancel", role: "cancel" },
-        {
-          text: altText ? "Update" : "Add",
-          handler: ({ altText }) => {
-            setAltText(altText);
-          },
-        },
-      ],
-    });
   }
 
   const postButtonDisabled = loading || !canSubmit();
@@ -393,7 +331,9 @@ export default function PostEditorRoot({
             <IonButton onClick={() => dismiss()}>Cancel</IonButton>
           </IonButtons>
           <IonTitle>
-            {existingPost ? "Edit Post" : <>{startCase(postType)} Post</>}
+            {existingPost
+              ? "Edit Post"
+              : `${postType === "media" ? "Photo" : startCase(postType)} Post`}
           </IonTitle>
           <IonButtons slot="end">
             {loading ? (
@@ -411,17 +351,19 @@ export default function PostEditorRoot({
             )}
           </IonButtons>
         </IonToolbar>
-        <IonToolbar>
-          <IonSegment
-            className={styles.segment}
-            value={postType}
-            onIonChange={(e) => setPostType(e.target.value as PostType)}
-          >
-            <IonSegmentButton value="media">Media</IonSegmentButton>
-            <IonSegmentButton value="link">Link</IonSegmentButton>
-            <IonSegmentButton value="text">Text</IonSegmentButton>
-          </IonSegment>
-        </IonToolbar>
+        {!existingPost && (
+          <IonToolbar>
+            <IonSegment
+              className={styles.segment}
+              value={postType}
+              onIonChange={(e) => setPostType(e.target.value as PostType)}
+            >
+              <IonSegmentButton value="media">Photo</IonSegmentButton>
+              <IonSegmentButton value="link">Link</IonSegmentButton>
+              <IonSegmentButton value="text">Text</IonSegmentButton>
+            </IonSegment>
+          </IonToolbar>
+        )}
       </AppHeader>
       <IonContent color="light-bg">
         <div className={styles.container}>
@@ -430,7 +372,7 @@ export default function PostEditorRoot({
               <IonInput
                 className={styles.ionInputTitle}
                 value={title}
-                clearInput
+                readonly={!!existingPost}
                 onIonInput={(e) => setTitle(e.detail.value ?? "")}
                 placeholder="Title"
                 counter
@@ -440,22 +382,11 @@ export default function PostEditorRoot({
                 spellCheck
                 maxlength={MAX_TITLE_LENGTH}
                 counterFormatter={(inputLength, maxLength) =>
-                  showAutofill ? "" : `${maxLength - inputLength}`
+                  `${maxLength - inputLength}`
                 }
               />
-              {showAutofill && (
-                <IonButton
-                  onClick={(e) => {
-                    e.preventDefault();
-                    fetchPostTitle();
-                  }}
-                  color="light"
-                >
-                  Autofill
-                </IonButton>
-              )}
             </IonItem>
-            {postType === "media" && (
+            {!existingPost && postType === "media" && (
               <>
                 <label htmlFor="media-upload-post">
                   <IonItem>
@@ -464,12 +395,12 @@ export default function PostEditorRoot({
                         className={styles.cameraIcon}
                         icon={cameraOutline}
                       />{" "}
-                      Choose Photo / Video
+                      Choose Photo
                     </IonLabel>
 
                     <input
                       type="file"
-                      accept="image/*,video/webm,video/mp4"
+                      accept="image/jpeg,image/png,image/gif"
                       id="media-upload-post"
                       className={styles.hiddenInput}
                       onInput={(e) => {
@@ -489,22 +420,12 @@ export default function PostEditorRoot({
                     <PhotoPreview
                       src={photoPreviewURL}
                       loading={photoUploading}
-                      isVideo={isPreviewVideo}
                     />
-                    <IonButton
-                      fill={altText ? "solid" : "outline"}
-                      shape="round"
-                      tabIndex={0}
-                      aria-label="Caption this image"
-                      onClick={openCaptionPrompt}
-                    >
-                      <IonIcon slot="icon-only" icon={accessibility} />
-                    </IonButton>
                   </IonItem>
                 )}
               </>
             )}
-            {postType === "link" && (
+            {!existingPost && postType === "link" && (
               <IonItem>
                 <IonInput
                   placeholder="https://aspca.org"
@@ -518,37 +439,63 @@ export default function PostEditorRoot({
                 />
               </IonItem>
             )}
-            {showNsfwToggle && (
+            {!existingPost && (
+              <LinkFlairItem
+                communityId={community.id}
+                flair={flair}
+                setFlair={setFlair}
+              />
+            )}
+            <IonItem>
+              <IonToggle
+                checked={nsfw}
+                onIonChange={(e) => setNsfw(e.detail.checked)}
+              >
+                <IonText color="medium">NSFW</IonText>
+              </IonToggle>
+            </IonItem>
+            <IonItem>
+              <IonToggle
+                checked={spoiler}
+                onIonChange={(e) => setSpoiler(e.detail.checked)}
+              >
+                <IonText color="medium">Spoiler</IonText>
+              </IonToggle>
+            </IonItem>
+            {!existingPost && (
               <IonItem>
                 <IonToggle
-                  checked={nsfw}
-                  onIonChange={(e) => setNsfw(e.detail.checked)}
+                  checked={sendReplies}
+                  onIonChange={(e) => setSendReplies(e.detail.checked)}
                 >
-                  <IonText color="medium">NSFW</IonText>
+                  <IonText color="medium">Inbox Replies</IonText>
                 </IonToggle>
               </IonItem>
             )}
-            <IonNavLink
-              routerDirection="forward"
-              component={() => (
-                <NewPostText
-                  value={text}
-                  setValue={setText}
-                  onSubmit={submit}
-                  editing={"existingPost" in props}
-                  dismiss={dismiss}
-                />
-              )}
-            >
-              <IonItem detail>
-                <IonLabel
-                  color={!text ? "medium" : undefined}
-                  className="ion-text-nowrap"
-                >
-                  {!text ? "Text (optional)" : text}
-                </IonLabel>
-              </IonItem>
-            </IonNavLink>
+            {/* Reddit only allows editing the text of text posts */}
+            {(!existingPost || initialPostType === "text") && (
+              <IonNavLink
+                routerDirection="forward"
+                component={() => (
+                  <NewPostText
+                    value={text}
+                    setValue={setText}
+                    onSubmit={submit}
+                    editing={"existingPost" in props}
+                    dismiss={dismiss}
+                  />
+                )}
+              >
+                <IonItem detail>
+                  <IonLabel
+                    color={!text ? "medium" : undefined}
+                    className="ion-text-nowrap"
+                  >
+                    {!text ? "Text (optional)" : text}
+                  </IonLabel>
+                </IonItem>
+              </IonNavLink>
+            )}
           </IonList>
 
           <div className={styles.postingIn}>

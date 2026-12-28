@@ -29,10 +29,14 @@ export function buildBaseClientUrl(url: string): string {
 export type Client = ThreadiverseClient &
   Pick<
     RedditClient,
+    | "createPost"
+    | "editPost"
+    | "getLinkFlairs"
     | "listPersonHidden"
     | "moreReplies"
     | "setPostsHidden"
     | "unhideAllPosts"
+    | "uploadImage"
     | "voteOnComment"
   >;
 

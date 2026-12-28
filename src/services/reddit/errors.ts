@@ -14,5 +14,8 @@ const MESSAGES: Record<string, string> = {
   invalid_client_id: "Reddit rejected the client ID.",
   logged_out: "Your Reddit session expired. Please log in again.",
   state_mismatch: "Login could not be verified. Please try again.",
+  image_processing:
+    "Reddit is still processing your image. Check your profile in a moment before trying again.",
+  upload_failed: "Reddit rejected the image.",
   access_denied: "Reddit login was cancelled.",
 };

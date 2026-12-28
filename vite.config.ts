@@ -17,6 +17,8 @@ const redditProxy = Object.fromEntries(
   Object.entries({
     "/_reddit/auth": "https://www.reddit.com",
     "/_reddit/api": "https://oauth.reddit.com",
+    "/_reddit/upload":
+      "https://reddit-uploaded-media.s3-accelerate.amazonaws.com",
   }).map(([path, target]) => [
     path,
     {

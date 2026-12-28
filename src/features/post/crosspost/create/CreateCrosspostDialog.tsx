@@ -15,7 +15,7 @@ import CommunitySelectorModal from "#/features/shared/selectorModals/CommunitySe
 import { buildPostLink } from "#/helpers/appLinkBuilder";
 import { getPlatform } from "#/helpers/device";
 import FloatingDialog from "#/helpers/FloatingDialog";
-import { buildCrosspostBody, getHandle } from "#/helpers/lemmy";
+import { getHandle } from "#/helpers/lemmy";
 import { useBuildGeneralBrowseLink } from "#/helpers/routes";
 import { crosspostFailed, crosspostSuccess } from "#/helpers/toastMessages";
 import useAppToast from "#/helpers/useAppToast";
@@ -76,9 +76,9 @@ export default function CreateCrosspostDialog({
     try {
       postResponse = await client.createPost({
         name: title,
-        url: post.post.url,
         nsfw: post.post.nsfw,
-        body: buildCrosspostBody(post.post, title !== post.post.name),
+        spoiler: post.post.spoiler,
+        crosspostId: post.post.id,
         community_id: community.community.id,
       });
     } catch (error) {

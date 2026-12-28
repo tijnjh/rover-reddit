@@ -20,9 +20,10 @@ import {
   UnsupportedError,
 } from "threadiverse";
 
+import platformFetch from "../platformFetch";
 import { revokeSession } from "./auth";
 import { flattenComments, flattenMoreChildren } from "./comments";
-import { REDDIT_INSTANCE } from "./config";
+import { REDDIT_INSTANCE, uploadBase, UPLOADS } from "./config";
 import {
   commentView,
   community,
@@ -45,10 +46,12 @@ import {
   CommentThing,
   Listing,
   RedditComment,
+  RedditFlairTemplate,
   RedditLink,
   RedditMessage,
   RedditMulti,
   RedditSubreddit,
+  RedditUploadLease,
   RedditUser,
   RedditUserList,
   Thing,
@@ -63,6 +66,20 @@ type InboxThing = Thing<"t1", RedditComment> | Thing<"t4", RedditMessage>;
 export type RedditMyUser = NonNullable<GetSiteResponse["my_user"]> & {
   multireddits: Multireddit[];
 };
+
+export interface LinkFlair {
+  id: string;
+  text: string;
+}
+
+/** What Reddit's posts have on top of Lemmy's */
+export interface RedditSubmitOptions {
+  spoiler?: boolean;
+  sendReplies?: boolean;
+  flair?: LinkFlair;
+  /** Post to crosspost. Its link and text are used. */
+  crosspostId?: number;
+}
 
 export type MultiredditId = Pick<Multireddit, "owner" | "name">;
 
@@ -88,7 +105,6 @@ const supported: ProviderCapabilities = Object.freeze({
   listPostReports: false,
   listReports: false,
   resolvePostReport: false,
-  uploadImage: false,
 });
 
 const limitOf = (limit: number | undefined, fallback = 25) =>
@@ -458,38 +474,134 @@ export default class RedditClient extends BaseClient {
     return { post_view: await this.fetchLink(id) };
   }
 
-  async createPost(payload: Parameters<BaseClient["createPost"]>[0]) {
+  async createPost(
+    payload: Parameters<BaseClient["createPost"]>[0] & RedditSubmitOptions,
+  ) {
     this.me();
-    const response = await this.http.post<{ json: { data: { id: string } } }>(
+    const startedAt = Date.now() / 1_000;
+    const isImage = !!payload.url?.startsWith(`${UPLOADS}/`);
+
+    const kind = (() => {
+      if (payload.crosspostId) return "crosspost";
+      if (isImage) return "image";
+      return payload.url ? "link" : "self";
+    })();
+
+    const response = await this.http.post<{ json: { data: { id?: string } } }>(
       "/api/submit",
       {
         api_type: "json",
         sr: this.subredditName(payload.community_id),
         title: payload.name,
-        kind: payload.url ? "link" : "self",
-        url: payload.url,
-        text: payload.url ? undefined : toRedditMarkdown(payload.body ?? ""),
+        kind,
+        url: payload.crosspostId ? undefined : payload.url,
+        crosspost_fullname: payload.crosspostId
+          ? `t3_${this.postId36(payload.crosspostId)}`
+          : undefined,
+        // Links and images can have text too
+        text:
+          kind === "crosspost"
+            ? undefined
+            : toRedditMarkdown(payload.body ?? "") ||
+              (kind === "self" ? "" : undefined),
         nsfw: payload.nsfw,
+        spoiler: payload.spoiler,
+        sendreplies: payload.sendReplies ?? true,
+        flair_id: payload.flair?.id,
+        flair_text: payload.flair?.text,
+        // Reddit otherwise refuses links that were posted before
+        resubmit: true,
       },
     );
 
-    return {
-      post_view: await this.fetchLink(toNumericId(response.json.data.id)),
-    };
+    const { id } = response.json.data;
+    if (id) return { post_view: await this.fetchLink(toNumericId(id)) };
+
+    return { post_view: await this.waitForPost(payload.name, startedAt) };
   }
 
-  async editPost(payload: Parameters<BaseClient["editPost"]>[0]) {
-    // Reddit only allows editing the text of self posts (and NSFW marking)
-    const thing_id = `t3_${this.postId36(payload.post_id)}`;
-    if (typeof payload.body === "string")
-      await this.http.post("/api/editusertext", {
+  /** Image posts are made in the background, and Reddit doesn't say which id */
+  private async waitForPost(title: string, startedAt: number) {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+
+      const { data } = await this.http.get<Listing<LinkThing>>(
+        `/user/${this.me()}/submitted`,
+        { sort: "new", limit: 5 },
+      );
+      const created = data.children.find(
+        (child) =>
+          child.data.title === title.trim() &&
+          child.data.created_utc > startedAt - 60,
+      );
+      if (created) return postView(created.data);
+    }
+
+    throw new RedditError("image_processing");
+  }
+
+  /** Empty when the subreddit has none, or doesn't let the user choose */
+  async getLinkFlairs(communityId: number): Promise<LinkFlair[]> {
+    try {
+      const flairs = await this.http.get<RedditFlairTemplate[]>(
+        `/r/${this.subredditName(communityId)}/api/link_flair_v2`,
+      );
+      return flairs
+        .filter((flair) => flair.text)
+        .map(({ id, text }) => ({ id, text }));
+    } catch (error) {
+      if (error instanceof RedditError && error.status === 403) return [];
+      throw error;
+    }
+  }
+
+  async uploadImage({ image }: { image: File }) {
+    this.me();
+    if (!image.type.startsWith("image/"))
+      throw new UnsupportedError("Reddit only lets Rover upload images");
+
+    const lease = await this.http.post<RedditUploadLease>(
+      "/api/media/asset.json",
+      // With a `filepath`, listings say the image failed, even though it's fine
+      { mimetype: image.type },
+    );
+    const { fields } = "args" in lease ? lease.args : lease;
+
+    const form = new FormData();
+    for (const { name, value } of fields) form.append(name, value);
+    form.append("file", image);
+
+    const response = await platformFetch(uploadBase(), {
+      method: "POST",
+      body: form,
+      credentials: "omit",
+    });
+    if (!response.ok) throw new RedditError("upload_failed", response.status);
+
+    const key = fields.find(({ name }) => name === "key")!.value;
+    return { url: `${UPLOADS}/${key}`, filename: image.name };
+  }
+
+  async editPost(
+    payload: Parameters<BaseClient["editPost"]>[0] & RedditSubmitOptions,
+  ) {
+    // Reddit only allows editing the text of self posts, and marking
+    const id = `t3_${this.postId36(payload.post_id)}`;
+    const { post } = await this.fetchLink(payload.post_id);
+
+    if (typeof payload.body === "string" && !post.url)
+      await this.act("/api/editusertext", {
         api_type: "json",
-        thing_id,
+        thing_id: id,
         text: toRedditMarkdown(payload.body),
       });
-    if (payload.nsfw !== undefined)
-      await this.http.post(payload.nsfw ? "/api/marknsfw" : "/api/unmarknsfw", {
-        id: thing_id,
+    if (payload.nsfw !== undefined && payload.nsfw !== post.nsfw)
+      await this.act(payload.nsfw ? "/api/marknsfw" : "/api/unmarknsfw", {
+        id,
+      });
+    if (payload.spoiler !== undefined && payload.spoiler !== post.spoiler)
+      await this.act(payload.spoiler ? "/api/spoiler" : "/api/unspoiler", {
+        id,
       });
 
     return { post_view: await this.fetchLink(payload.post_id) };
@@ -1298,7 +1410,6 @@ export default class RedditClient extends BaseClient {
   listPostReports = unsupported;
   listReports = unsupported;
   resolvePostReport = unsupported;
-  uploadImage = unsupported;
   deleteImage = unsupported;
 }
 
