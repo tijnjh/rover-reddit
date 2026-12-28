@@ -22,6 +22,7 @@
 
 .keyboardContent {
   display: flex;
+  width: min(100%, 532px);
 
   transition: max-height 150ms ease-out;
 }
@@ -36,7 +37,7 @@
   background: var(--background);
   max-width: 500px;
   width: calc(100% - 2rem);
-  min-height: 175px;
+  min-height: 0;
   max-height: 450px;
   overflow: auto;
   margin: 1rem;
@@ -44,7 +45,17 @@
 
   overscroll-behavior: contain;
 
+  ion-list {
+    padding: 0;
+    margin: 0;
+  }
+
   ion-item {
+    @media (pointer: fine) {
+      &[aria-selected="true"] {
+        --background: var(--ion-color-light);
+      }
+    }
     --ion-item-background: var(--ion-background-color);
 
     :global(.ion-palette-dark) & {

@@ -945,7 +945,10 @@ export default class RedditClient extends BaseClient {
 
   // MARK: Search
 
-  async search(payload: Search & RedditSortParams) {
+  async search(
+    payload: Search & RedditSortParams,
+    options?: { signal?: AbortSignal },
+  ) {
     const q = payload.search_term;
     const params = {
       q,
@@ -962,6 +965,7 @@ export default class RedditClient extends BaseClient {
             ...params,
             sort: payload.redditSort === "Activity" ? "activity" : "relevance",
           },
+          options?.signal,
         );
         return {
           data: listing.data.children.map((c) => communityView(c.data)),
@@ -972,6 +976,7 @@ export default class RedditClient extends BaseClient {
         const listing = await this.http.get<Listing<Thing<"t2", RedditUser>>>(
           "/users/search",
           params,
+          options?.signal,
         );
         return {
           data: listing.data.children
@@ -1002,6 +1007,7 @@ export default class RedditClient extends BaseClient {
             type: "link",
             sr_detail: true,
           },
+          options?.signal,
         );
         return {
           data: listing.data.children.map((c) => postView(c.data)),

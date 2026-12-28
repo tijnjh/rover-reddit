@@ -1,6 +1,6 @@
 import { IonButton, IonButtons, IonIcon } from "@ionic/react";
 import { chevronDown, close } from "ionicons/icons";
-import React, { use, useEffect, useRef } from "react";
+import React, { use, useLayoutEffect, useRef, useState } from "react";
 
 import AppTitle, { AppTitleHandle } from "#/features/shared/AppTitle";
 import { cx } from "#/helpers/css";
@@ -27,27 +27,29 @@ interface TitleSearchProps extends React.PropsWithChildren {
 }
 
 export default function TitleSearch({ name, children, ref }: TitleSearchProps) {
-  const { setSearch, searching, setSearching, onSubmit } =
-    use(TitleSearchContext);
+  const {
+    search,
+    setSearch,
+    searching,
+    setSearching,
+    select,
+    completion,
+    index,
+    setIndex,
+    results,
+  } = use(TitleSearchContext);
   const searchRef = useRef<HTMLInputElement>(null);
+  const [complete, setComplete] = useState(false);
+  const value = complete && completion ? completion : search;
 
-  useEffect(() => {
-    if (!searching) return;
-
-    searchRef.current?.focus();
+  useLayoutEffect(() => {
+    if (searching) searchRef.current?.focus();
   }, [searching]);
 
-  const titleRef = useRef<HTMLElement>(null);
-
-  // Need to declare manually, otherwise it can't be triggered from TabBar :(
-  useEffect(() => {
-    const activate = () => setSearching(true);
-    const title = titleRef.current;
-
-    title?.addEventListener("click", activate);
-
-    return () => title?.removeEventListener("click", activate);
-  }, [searching, setSearching]);
+  useLayoutEffect(() => {
+    if (value.length > search.length)
+      searchRef.current?.setSelectionRange(search.length, value.length);
+  }, [search, value]);
 
   if (searching) {
     return (
@@ -57,13 +59,37 @@ export default function TitleSearch({ name, children, ref }: TitleSearchProps) {
             className={styles.input}
             ref={searchRef}
             placeholder="Subreddit..."
-            onChange={(e) => setSearch(e.target.value || "")}
+            aria-label="Jump to subreddit"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={value}
+            onChange={(e) => {
+              const event = e.nativeEvent as InputEvent;
+              setComplete(
+                !event.isComposing && !event.inputType?.startsWith("delete"),
+              );
+              setSearch(e.target.value);
+            }}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
+              if (
+                results.length &&
+                (e.key === "ArrowDown" || e.key === "ArrowUp")
+              ) {
+                e.preventDefault();
+                setIndex(
+                  (index + (e.key === "ArrowDown" ? 1 : -1) + results.length) %
+                    results.length,
+                );
+                return;
+              }
               if (e.key === "Escape" || e.key === "Tab") {
                 setSearching(false);
               }
 
-              if (e.key === "Enter") onSubmit();
+              if (e.key === "Enter") select();
             }}
             enterKeyHint="go"
           />
@@ -85,10 +111,14 @@ export default function TitleSearch({ name, children, ref }: TitleSearchProps) {
   return (
     <>
       <AppTitle fullPadding={75} appRef={ref}>
-        <span ref={titleRef} className={cx(styles.titleContents, TITLE_CLASS)}>
+        <button
+          type="button"
+          onClick={() => setSearching(true)}
+          className={cx(styles.titleContents, TITLE_CLASS)}
+        >
           <span>{name}</span>{" "}
           <IonIcon className={styles.dropdownIcon} icon={chevronDown} />
-        </span>
+        </button>
       </AppTitle>
       {children}
     </>

@@ -71,6 +71,30 @@ test("recognizes subreddit and profile mentions and preserves external URLs", as
   await expect(page).toHaveURL(/\/c\/space$/);
 });
 
+test("the Jump Bar selects the remaining letters for Go and accepts direct names", async ({
+  page,
+}) => {
+  await page.goto("/posts/reddit.com/home");
+  await page.getByRole("button", { name: "Home", exact: true }).click();
+  const jump = page.getByPlaceholder("Subreddit...");
+  await jump.pressSequentially("Ask");
+  await expect(jump).toHaveValue("AskScience");
+  await expect
+    .poll(() =>
+      jump.evaluate((input: HTMLInputElement) => [
+        input.selectionStart,
+        input.selectionEnd,
+      ]),
+    )
+    .toEqual([3, 10]);
+  await jump.press("Enter");
+  await expect(page).toHaveURL(/\/c\/AskScience$/);
+  await page.getByRole("button", { name: "AskScience", exact: true }).click();
+  await jump.fill("r/NoSuggestions");
+  await jump.press("Enter");
+  await expect(page).toHaveURL(/\/c\/NoSuggestions$/);
+});
+
 test("opens pasted Reddit posts from Search", async ({ page }) => {
   await page.goto("/search");
   const input = page.getByPlaceholder("Search posts, subreddits, users");
