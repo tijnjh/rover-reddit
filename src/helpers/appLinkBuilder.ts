@@ -31,10 +31,6 @@ export function buildSearchPostsLink(search: string): string {
   return `/search/posts/${encodeURIComponent(search)}`;
 }
 
-export function buildSearchCommentsLink(search: string): string {
-  return `/search/comments/${encodeURIComponent(search)}`;
-}
-
 export function buildSearchCommunitiesLink(search: string): string {
   return `/search/communities/${encodeURIComponent(search)}`;
 }

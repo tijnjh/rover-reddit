@@ -1,7 +1,6 @@
 import { IonBackButton, IonButtons, IonTitle, IonToolbar } from "@ionic/react";
-import { CommentView, PostView } from "threadiverse";
+import { PostView } from "threadiverse";
 
-import { receivedComments } from "#/features/comment/commentSlice";
 import { AbortLoadError, FetchFn } from "#/features/feed/Feed";
 import PostCommentFeed, {
   PostCommentItem,
@@ -21,26 +20,18 @@ import { formatTimeLimitedSort } from "#/routes/pages/shared/Sort";
 import { LIMIT } from "#/services/lemmy";
 import { useAppDispatch } from "#/store";
 
-interface SearchPostsResultsProps {
-  type: "posts" | "comments";
-}
-
-export default function SearchFeedResultsPage({
-  type,
-}: SearchPostsResultsProps) {
+export default function SearchFeedResultsPage() {
   const dispatch = useAppDispatch();
-  const { search: _encodedSearch, community } = useRequiredParams<{
+  const { search, community } = useRequiredParams<{
     search: string;
     community: string | undefined;
   }>();
   const buildGeneralBrowseLink = useBuildGeneralBrowseLink();
   const client = useClient();
   const [sort, setSort] = useFeedSort("search", {
-    internal: type === "posts" ? "PostsSearch" : "CommentsSearch",
+    internal: "PostsSearch",
   });
   const sortParams = useFeedSortParams("search", sort);
-
-  const search = decodeURIComponent(_encodedSearch);
 
   const fetchFn: FetchFn<PostCommentItem> = async (page_cursor, ...rest) => {
     if (sortParams === undefined) throw new AbortLoadError();
@@ -50,7 +41,7 @@ export default function SearchFeedResultsPage({
         page_cursor,
         limit: LIMIT,
         search_term: search,
-        type_: type,
+        type_: "posts",
         community_name: community,
         ...sortParams,
       },
@@ -59,14 +50,7 @@ export default function SearchFeedResultsPage({
 
     const data = response.data as PostCommentItem[];
 
-    switch (type) {
-      case "posts":
-        dispatch(receivedPosts(data as PostView[]));
-        break;
-      case "comments":
-        dispatch(receivedComments(data as CommentView[]));
-    }
-
+    dispatch(receivedPosts(data as PostView[]));
     return {
       ...response,
       data,

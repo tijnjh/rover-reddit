@@ -1,82 +1,110 @@
-import { IonIcon, IonItem, IonLabel, IonList } from "@ionic/react";
+import {
+  IonIcon,
+  IonItem,
+  IonLabel,
+  IonList,
+  IonListHeader,
+} from "@ionic/react";
 import {
   albumsOutline,
   arrowForward,
-  chatbubbleOutline,
   personOutline,
   searchOutline,
 } from "ionicons/icons";
-import { useMemo } from "react";
 
+import useSubredditSuggestions from "#/features/community/titleSearch/useSubredditSuggestions";
+import ItemIcon from "#/features/labels/img/ItemIcon";
 import useRedditUrlHandler from "#/features/shared/useRedditUrlHandler";
 import {
-  buildSearchCommentsLink,
   buildSearchCommunitiesLink,
   buildSearchPostsLink,
   buildUserLinkFromHandle,
 } from "#/helpers/appLinkBuilder";
 import { useBuildGeneralBrowseLink } from "#/helpers/routes";
+import { parseRedditLink, subredditRoute } from "#/services/reddit/links";
 
 import AutoResolvePostComment from "./AutoResolvePostComment";
 
-interface SearchOptionsProps {
-  search: string;
-}
-
-export default function SearchOptions({ search }: SearchOptionsProps) {
-  const buildGeneralBrowseLink = useBuildGeneralBrowseLink();
-  const { determineObjectTypeFromUrl, openRedditLink } = useRedditUrlHandler();
-
-  const sanitizedUserURI = search
-    .replace(/\/|#|\?|\\|%/g, "")
-    .replace(/^@/, "");
-
-  const type = useMemo(
-    () => determineObjectTypeFromUrl(search),
-    [determineObjectTypeFromUrl, search],
+export default function SearchOptions({ search }: { search: string }) {
+  const buildLink = useBuildGeneralBrowseLink();
+  const { openRedditLink } = useRedditUrlHandler();
+  const target = parseRedditLink(search);
+  const subreddit = target?.type === "community" ? target.name : search;
+  const username =
+    target?.type === "user" ? target.name : search.replace(/^@/, "");
+  const suggestions = useSubredditSuggestions(
+    !target || target.type === "community" ? subreddit : "",
   );
-
-  const autoResolveType = type === "post" || type === "comment";
+  const permalink = target?.type === "post" || target?.type === "comment";
 
   return (
     <>
-      <IonList inset color="primary">
-        {type && !autoResolveType && (
+      <IonList inset>
+        {target && (
           <IonItem onClick={(e) => openRedditLink(search, e)} detail button>
             <IonIcon icon={arrowForward} color="primary" slot="start" />
-            <IonLabel>Visit {type}</IonLabel>
+            <IonLabel>
+              Go to{" "}
+              {target.type === "community"
+                ? `r/${target.name}`
+                : target.type === "user"
+                  ? `u/${target.name}`
+                  : target.type}
+            </IonLabel>
           </IonItem>
         )}
-
         <IonItem routerLink={buildSearchPostsLink(search)}>
           <IonIcon icon={albumsOutline} color="primary" slot="start" />
           <IonLabel className="ion-text-nowrap">Posts with “{search}”</IonLabel>
         </IonItem>
-
-        <IonItem routerLink={buildSearchCommentsLink(search)}>
-          <IonIcon icon={chatbubbleOutline} color="primary" slot="start" />
-          <IonLabel className="ion-text-nowrap">
-            Comments with “{search}”
-          </IonLabel>
-        </IonItem>
-
-        <IonItem routerLink={buildSearchCommunitiesLink(search)}>
-          <IonIcon icon={searchOutline} color="primary" slot="start" />
-          <IonLabel className="ion-text-nowrap">
-            Subreddits with “{search}”
-          </IonLabel>
-        </IonItem>
-
-        <IonItem
-          routerLink={buildGeneralBrowseLink(
-            buildUserLinkFromHandle(sanitizedUserURI),
-          )}
-        >
-          <IonIcon icon={personOutline} color="primary" slot="start" />
-          <IonLabel className="ion-text-nowrap">Go to User “{search}”</IonLabel>
-        </IonItem>
+        {!permalink && (
+          <>
+            <IonItem routerLink={buildSearchCommunitiesLink(subreddit)}>
+              <IonIcon icon={searchOutline} color="primary" slot="start" />
+              <IonLabel className="ion-text-nowrap">
+                Subreddits with “{subreddit}”
+              </IonLabel>
+            </IonItem>
+            <IonItem
+              routerLink={`/search/users/${encodeURIComponent(username)}`}
+            >
+              <IonIcon icon={personOutline} color="primary" slot="start" />
+              <IonLabel className="ion-text-nowrap">
+                Users with “{username}”
+              </IonLabel>
+            </IonItem>
+            {!target && /^\w+$/.test(search) && (
+              <IonItem routerLink={buildLink(subredditRoute(search))}>
+                <IonIcon icon={arrowForward} color="primary" slot="start" />
+                <IonLabel>Go to r/{search}</IonLabel>
+              </IonItem>
+            )}
+            {!target && /^[\w-]+$/.test(username) && (
+              <IonItem
+                routerLink={buildLink(buildUserLinkFromHandle(username))}
+              >
+                <IonIcon icon={arrowForward} color="primary" slot="start" />
+                <IonLabel>Go to u/{username}</IonLabel>
+              </IonItem>
+            )}
+          </>
+        )}
       </IonList>
-      {autoResolveType && <AutoResolvePostComment url={search} />}
+      {permalink && <AutoResolvePostComment url={search} />}
+      {!!suggestions.length && (
+        <IonList inset>
+          <IonListHeader>Subreddits</IonListHeader>
+          {suggestions.map(({ community }) => (
+            <IonItem
+              key={community.id}
+              routerLink={buildLink(subredditRoute(community.name))}
+            >
+              <ItemIcon item={community} slot="start" />
+              <IonLabel className="ion-text-nowrap">{community.name}</IonLabel>
+            </IonItem>
+          ))}
+        </IonList>
+      )}
     </>
   );
 }

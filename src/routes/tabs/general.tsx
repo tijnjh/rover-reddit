@@ -24,11 +24,7 @@ export default [
   route("/:tab/:actor/c/:community", <CommunityPage />),
   route(
     "/:tab/:actor/c/:community/search/posts/:search",
-    <SearchFeedResultsPage type="posts" />,
-  ),
-  route(
-    "/:tab/:actor/c/:community/search/comments/:search",
-    <SearchFeedResultsPage type="comments" />,
+    <SearchFeedResultsPage />,
   ),
   route("/:tab/:actor/c/:community/sidebar", <CommunitySidebarPage />),
   ...anyPaneGeneral,

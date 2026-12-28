@@ -232,8 +232,6 @@ function findFeedContext(
   if (!("internal" in feed)) return;
 
   switch (feed.internal) {
-    case "CommentsSearch":
-      return "comments";
     case "PostsSearch":
       return "posts";
     case "CommunitiesSearch":

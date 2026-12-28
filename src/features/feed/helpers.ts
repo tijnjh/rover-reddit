@@ -4,7 +4,6 @@ import { getFeedUrlName } from "#/features/community/mod/ModActions";
 
 type InternalFeedType =
   | "PostsSearch"
-  | "CommentsSearch"
   | "CommunitiesSearch"
   | "CommunitiesExplore"
   | "ProfilePosts"

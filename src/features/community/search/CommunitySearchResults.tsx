@@ -1,10 +1,7 @@
 import { IonItem, IonLabel, IonList } from "@ionic/react";
 
 import { MaxWidthContainer } from "#/features/shared/AppContent";
-import {
-  buildSearchCommentsLink,
-  buildSearchPostsLink,
-} from "#/helpers/appLinkBuilder";
+import { buildSearchPostsLink } from "#/helpers/appLinkBuilder";
 import { useBuildGeneralBrowseLink } from "#/helpers/routes";
 
 interface CommunitySearchResultsProps {
@@ -30,14 +27,8 @@ export default function CommunitySearchResults({
             Search posts on r/{community} for “{query}”
           </IonLabel>
         </IonItem>
-        <IonItem
-          routerLink={buildGeneralBrowseLink(
-            `/c/${community}${buildSearchCommentsLink(query)}`,
-          )}
-        >
-          <IonLabel>
-            Search comments on r/{community} for “{query}”
-          </IonLabel>
+        <IonItem routerLink={buildSearchPostsLink(query)}>
+          <IonLabel>Search all of Reddit for “{query}”</IonLabel>
         </IonItem>
       </IonList>
     </MaxWidthContainer>

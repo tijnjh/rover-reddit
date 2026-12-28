@@ -2,6 +2,7 @@ import { IonBackButton, IonButtons, IonTitle, IonToolbar } from "@ionic/react";
 import { useState } from "react";
 import { CommunityView, ListingType } from "threadiverse";
 
+import { loggedInSelector } from "#/features/auth/authSelectors";
 import CommunityFeed from "#/features/feed/CommunityFeed";
 import { AbortLoadError, FetchFn } from "#/features/feed/Feed";
 import ListingTypeFilter from "#/features/feed/ListingType";
@@ -14,12 +15,14 @@ import { useBuildGeneralBrowseLink } from "#/helpers/routes";
 import useClient from "#/helpers/useClient";
 import FeedContent from "#/routes/pages/shared/FeedContent";
 import { LIMIT } from "#/services/lemmy";
+import { useAppSelector } from "#/store";
 
 import { CommunitySort } from "./results/CommunitySort";
 
 export default function CommunitiesExplorePage() {
   const buildGeneralBrowseLink = useBuildGeneralBrowseLink();
   const client = useClient();
+  const loggedIn = useAppSelector(loggedInSelector);
   const [sort, setSort] = useFeedSort("communities", {
     internal: "CommunitiesExplore",
   });
@@ -54,11 +57,15 @@ export default function CommunitiesExplorePage() {
           <IonTitle>Subreddits</IonTitle>
 
           <IonButtons slot="end">
-            <ListingTypeFilter
-              listingType={listingType}
-              setListingType={setListingType}
-            />
-            <CommunitySort sort={sort} setSort={setSort} />
+            {loggedIn && (
+              <ListingTypeFilter
+                listingType={listingType}
+                setListingType={setListingType}
+              />
+            )}
+            {listingType === "all" && (
+              <CommunitySort sort={sort} setSort={setSort} />
+            )}
           </IonButtons>
         </IonToolbar>
       </AppHeader>

@@ -95,6 +95,35 @@ test("the Jump Bar selects the remaining letters for Go and accepts direct names
   await expect(page).toHaveURL(/\/c\/NoSuggestions$/);
 });
 
+test("searches for users and opens a result", async ({ page, reddit }) => {
+  reddit.routes.set("/users/search", (url) => ({
+    kind: "Listing",
+    data: {
+      children: [
+        {
+          kind: "t2",
+          data: {
+            id: "m1",
+            name: url.searchParams.get("q") + "_watcher",
+            created_utc: 1700000000,
+          },
+        },
+        {
+          kind: "t2",
+          data: { id: "m2", name: "inactive", is_suspended: true },
+        },
+      ],
+      after: null,
+    },
+  }));
+  await page.goto("/search");
+  await page.getByPlaceholder("Search posts, subreddits, users").fill("moon");
+  await page.getByText("Users with “moon”").click();
+  await expect(page.getByText("u/inactive")).toHaveCount(0);
+  await page.getByText("u/moon_watcher").click();
+  await expect(page).toHaveURL(/\/u\/moon_watcher$/);
+});
+
 test("opens pasted Reddit posts from Search", async ({ page }) => {
   await page.goto("/search");
   const input = page.getByPlaceholder("Search posts, subreddits, users");

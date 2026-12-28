@@ -778,9 +778,11 @@ export default class RedditClient extends BaseClient {
     const path =
       payload.type_ === "subscribed" && this.username
         ? "/subreddits/mine/subscriber"
-        : payload.sort === "New"
-          ? "/subreddits/new"
-          : "/subreddits/popular";
+        : payload.type_ === "moderator_view" && this.username
+          ? "/subreddits/mine/moderator"
+          : payload.sort === "New"
+            ? "/subreddits/new"
+            : "/subreddits/popular";
     const listing = await this.http.get<Listing<SubThing>>(path, {
       limit: limitOf(payload.limit),
       after: after(payload.page_cursor),
@@ -798,7 +800,8 @@ export default class RedditClient extends BaseClient {
       { limit: 100 },
     );
     const subs = listing.data.children;
-    const pick = subs[Math.floor(Math.random() * subs.length)]!;
+    const pick = subs[Math.floor(Math.random() * subs.length)];
+    if (!pick) throw new UnsupportedError("No subreddits available");
     return { community_view: communityView(pick.data) };
   }
 
