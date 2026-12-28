@@ -19,6 +19,10 @@ export default function Vote(props: VoteProps): React.ReactNode {
     (state) => state.settings.appearance.voting.voteDisplayMode,
   );
 
+  const thing = "comment" in props.item ? props.item.comment : props.item.post;
+  if (thing.scoreHidden)
+    return props.disabled ? null : <HideVoteMode {...props} />;
+
   switch (voteDisplayMode) {
     case OVoteDisplayMode.Separate:
       return <SeparateVoteMode {...props} />;

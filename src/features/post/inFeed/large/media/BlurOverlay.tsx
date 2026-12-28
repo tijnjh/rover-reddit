@@ -6,9 +6,14 @@ import styles from "./BlurOverlay.module.css";
 
 interface BlurOverlayProps extends React.PropsWithChildren {
   src: string | undefined;
+  spoiler?: boolean;
 }
 
-export default function BlurOverlay({ src, children }: BlurOverlayProps) {
+export default function BlurOverlay({
+  src,
+  spoiler,
+  children,
+}: BlurOverlayProps) {
   const imageData = useImageData(src);
 
   // Only blur if image is displayed (loaded)
@@ -17,7 +22,7 @@ export default function BlurOverlay({ src, children }: BlurOverlayProps) {
   return (
     <div className={styles.container}>
       <div className={blur ? styles.blur : undefined}>{children}</div>
-      {blur && <BlurOverlayMessage />}
+      {blur && <BlurOverlayMessage spoiler={spoiler} />}
     </div>
   );
 }

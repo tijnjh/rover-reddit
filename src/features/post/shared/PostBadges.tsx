@@ -2,6 +2,7 @@ import { compact } from "es-toolkit";
 import { Fragment } from "react";
 import { PostTag, PostView } from "threadiverse";
 
+import Flair from "#/features/labels/Flair";
 import { cx } from "#/helpers/css";
 import { isNsfw } from "#/helpers/nsfw";
 
@@ -19,14 +20,28 @@ export default function PostBadges({ post }: PostBadgesProps) {
     ...post.tags.map((tag) => ({ type: "tag" as const, ...tag })),
   ]);
 
-  if (!items.length) return;
-
-  return items.map((item, i) => (
-    <Fragment key={i}>
-      {" "}
-      <PostBadge item={item} />
-    </Fragment>
-  ));
+  return (
+    <>
+      {post.post.flair && (
+        <>
+          {" "}
+          <Flair flair={post.post.flair} />
+        </>
+      )}
+      {post.post.spoiler && (
+        <>
+          {" "}
+          <span className={styles.badge}>Spoiler</span>
+        </>
+      )}
+      {items.map((item, i) => (
+        <Fragment key={i}>
+          {" "}
+          <PostBadge item={item} />
+        </Fragment>
+      ))}
+    </>
+  );
 }
 
 function PostBadge({ item }: { item: Item }) {

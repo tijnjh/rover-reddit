@@ -13,6 +13,8 @@ export default function Vote({
     (state) => state.settings.appearance.voting.voteDisplayMode,
   );
 
+  if (post.post.scoreHidden) return <HideVoteMode post={post} />;
+
   switch (voteDisplayMode) {
     case OVoteDisplayMode.Total:
       return <TotalVoteMode post={post} />;

@@ -13,6 +13,7 @@ import { rememberEmbeddedMedia } from "./embeddedMedia";
 import { remember, toNumericId } from "./ids";
 import { suggestedSort } from "./sorts";
 import {
+  Flair,
   RedditComment,
   RedditLink,
   RedditMulti,
@@ -143,6 +144,39 @@ export function personView(user: RedditUser): PersonView {
   };
 }
 
+function flair(
+  text: string | null | undefined,
+  richText: RedditLink["link_flair_richtext"],
+  background: string | null | undefined,
+  color: string | null | undefined,
+): Flair | undefined {
+  const parts: Flair["parts"] = [];
+  for (const part of richText ?? []) {
+    if (part.e === "text" && part.t) parts.push({ text: part.t });
+    if (part.e === "emoji" && part.a)
+      parts.push({ text: part.a, image: clean(part.u) });
+  }
+  const label = text || parts.map((part) => part.text).join("");
+  if (!label) return;
+  if (!parts.length) parts.push({ text: label });
+  const filled = background && /^#[a-f0-9]{6}$/i.test(background);
+  return {
+    text: label,
+    parts,
+    background: filled ? background : undefined,
+    color: filled ? (color === "light" ? "#fff" : "#161616") : undefined,
+  };
+}
+
+function authorFlair(item: RedditLink | RedditComment) {
+  return flair(
+    item.author_flair_text,
+    item.author_flair_richtext,
+    item.author_flair_background_color,
+    item.author_flair_text_color,
+  );
+}
+
 function media(link: RedditLink): {
   url?: string;
   thumbnail_url?: string;
@@ -211,6 +245,17 @@ export function post(link: RedditLink): Post {
     id,
     name: link.title,
     suggestedSort: suggestedSort(link.suggested_sort),
+    flair: flair(
+      link.link_flair_text,
+      link.link_flair_richtext,
+      link.link_flair_background_color,
+      link.link_flair_text_color,
+    ),
+    authorFlair: authorFlair(link),
+    spoiler: link.spoiler,
+    archived: link.archived,
+    scoreHidden: link.hide_score,
+    upvoteRatio: ratio,
     body: body || undefined,
     ...urls,
     ap_id: `${WEB}${link.permalink}`,
@@ -273,6 +318,12 @@ export function comment(
     path,
     child_count: childCount,
     content: convertMarkdown(data.body),
+    authorFlair: authorFlair(data),
+    scoreHidden: data.score_hidden,
+    stickied: data.stickied,
+    locked: data.locked,
+    archived: data.archived,
+    isSubmitter: data.is_submitter,
     creator_id: person(data.author, data.author_fullname).id,
     post_id: toNumericId(data.link_id),
     ap_id: `${WEB}/r/${data.subreddit}/comments/${data.link_id.slice(3)}/_/${data.id}/`,

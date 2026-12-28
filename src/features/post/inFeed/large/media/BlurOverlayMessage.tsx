@@ -9,14 +9,16 @@ import styles from "./BlurOverlayMessage.module.css";
 
 const BLUR_OVERLAY_CONTAINER_CLASSNAME = "blur-overlay-container";
 
-export default function BlurOverlayMessage() {
+export default function BlurOverlayMessage({ spoiler }: { spoiler?: boolean }) {
   return (
     <div
       className={cx(styles.messageContainer, BLUR_OVERLAY_CONTAINER_CLASSNAME)}
     >
       <IonIcon icon={alertCircle} className={styles.warningIcon} />
-      <div className={styles.title}>NSFW</div>
-      <div className={styles.description}>Sensitive content — tap to view</div>
+      <div className={styles.title}>{spoiler ? "Spoiler" : "NSFW"}</div>
+      <div className={styles.description}>
+        {spoiler ? "Tap to reveal" : "Sensitive content — tap to view"}
+      </div>
     </div>
   );
 }

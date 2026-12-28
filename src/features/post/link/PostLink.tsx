@@ -25,7 +25,7 @@ export default function PostLink({ post, ...props }: PostLinkProps) {
     (state) => state.settings.appearance.posts.blurNsfw,
   );
 
-  const blur = inFeed ? isNsfwBlurred(post, blurNsfw) : false;
+  const blur = inFeed && (!!post.post.spoiler || isNsfwBlurred(post, blurNsfw));
 
   if (!post.post.url) return;
 

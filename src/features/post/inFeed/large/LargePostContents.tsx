@@ -42,7 +42,9 @@ export default function LargePostContents({ post }: LargePostContentsProps) {
         )}
       >
         <LargeFeedPostMedia
-          blur={inFeed ? isNsfwBlurred(post, blurNsfw) : false}
+          blur={
+            inFeed && (!!post.post.spoiler || isNsfwBlurred(post, blurNsfw))
+          }
           post={post}
           animationType="zoom"
         />
@@ -60,7 +62,7 @@ export default function LargePostContents({ post }: LargePostContentsProps) {
   /**
    * text image with captions
    */
-  if (post.post.body?.trim()) {
+  if (post.post.body?.trim() && !(post.post.spoiler && inFeed)) {
     return (
       <>
         {post.post.url && <PostLink post={post} />}

@@ -16,5 +16,9 @@ export default function LargeFeedMedia({
 
   if (!blur) return contents;
 
-  return <BlurOverlay src={props.src}>{contents}</BlurOverlay>;
+  return (
+    <BlurOverlay src={props.src} spoiler={props.post?.post.spoiler}>
+      {contents}
+    </BlurOverlay>
+  );
 }

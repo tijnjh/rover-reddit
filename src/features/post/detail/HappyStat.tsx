@@ -12,7 +12,10 @@ interface HappyStatProps {
 export default function HappyStat({ post }: HappyStatProps) {
   const { upvotes, downvotes } = useCalculateSeparateScore(post);
 
+  if (post.post.scoreHidden) return;
+
   function calculateVoteRatio() {
+    if (post.post.upvoteRatio != null) return post.post.upvoteRatio;
     const denominator = upvotes + downvotes;
 
     if (denominator === 0) {

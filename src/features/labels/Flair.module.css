@@ -1,0 +1,23 @@
+.flair {
+  max-width: 100%;
+  min-width: 0;
+  display: inline-block;
+  vertical-align: middle;
+  background-color: var(--lightroom-bg);
+  color: var(--ion-color-text-aside);
+  line-height: 1.4;
+  border-radius: 4px;
+  padding: 0 5px;
+  font-size: 0.8125rem;
+  font-weight: normal;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  img {
+    width: 1.2em;
+    height: 1.2em;
+    object-fit: contain;
+    vertical-align: -0.22em;
+  }
+}

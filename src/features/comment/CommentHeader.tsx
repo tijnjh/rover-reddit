@@ -5,6 +5,7 @@ import { Comment, CommentView } from "threadiverse";
 
 import Ago from "#/features/labels/Ago";
 import Edited from "#/features/labels/Edited";
+import Flair from "#/features/labels/Flair";
 import PersonLink from "#/features/labels/links/PersonLink";
 import Vote from "#/features/labels/vote/Vote";
 import ModqueueItemActions from "#/features/moderation/ModqueueItemActions";
@@ -100,7 +101,11 @@ export default function CommentHeader({
             <div className={styles.deletedLabel}>
               <PersonLink
                 person={commentView.creator}
-                opId={commentView.post.creator_id}
+                opId={
+                  comment.isSubmitter
+                    ? comment.creator_id
+                    : commentView.post.creator_id
+                }
                 distinguished={comment.distinguished}
                 showBadge={false}
                 showTag={false}
@@ -119,7 +124,11 @@ export default function CommentHeader({
               mod removed{" "}
               <PersonLink
                 person={commentView.creator}
-                opId={commentView.post.creator_id}
+                opId={
+                  comment.isSubmitter
+                    ? comment.creator_id
+                    : commentView.post.creator_id
+                }
                 distinguished={comment.distinguished}
                 showBadge={false}
                 showTag={false}
@@ -137,12 +146,17 @@ export default function CommentHeader({
             <PersonLink
               className={styles.personLink}
               person={commentView.creator}
-              opId={commentView.post.creator_id}
+              opId={
+                comment.isSubmitter
+                  ? comment.creator_id
+                  : commentView.post.creator_id
+              }
               distinguished={comment.distinguished}
               showBadge={!context}
               showTag={false}
               sourceUrl={commentView.comment.ap_id}
             />
+            {!collapsed && <Flair flair={comment.authorFlair} />}
             {tagsEnabled && trackVotesEnabled && (
               <UserScore person={commentView.creator} />
             )}

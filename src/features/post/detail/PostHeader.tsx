@@ -4,6 +4,7 @@ import AnimateHeight from "react-animate-height";
 import { CommentView, PostView } from "threadiverse";
 
 import { SharedDialogContext } from "#/features/auth/SharedDialogContext";
+import Flair from "#/features/labels/Flair";
 import CommunityLink from "#/features/labels/links/CommunityLink";
 import PersonLink from "#/features/labels/links/PersonLink";
 import ModeratableItem, {
@@ -207,6 +208,12 @@ export default function PostHeader({
                   prefix="by"
                   sourceUrl={post.post.ap_id}
                 />
+                {post.post.authorFlair && (
+                  <>
+                    {" "}
+                    <Flair flair={post.post.authorFlair} />
+                  </>
+                )}
               </div>
               <Stats post={post} />
               {post.post.locked && <Locked />}

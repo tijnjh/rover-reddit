@@ -55,7 +55,7 @@ export default function Thumbnail({ post }: ImgProps) {
     (state) => state.settings.appearance.compact.showSelfPostThumbnails,
   );
 
-  const nsfw = isNsfwBlurred(post, blurNsfw);
+  const blur = post.post.spoiler || isNsfwBlurred(post, blurNsfw);
 
   const isLink = !postUrlIsMedia && post.post.url;
 
@@ -76,7 +76,7 @@ export default function Thumbnail({ post }: ImgProps) {
               pictrsOptions={{
                 size: 100,
               }}
-              className={cx(styles.img, nsfw && styles.blurImg)}
+              className={cx(styles.img, blur && styles.blurImg)}
             />
             <IonIcon className={styles.linkIcon} icon={linkOutline} />
           </>
@@ -89,7 +89,7 @@ export default function Thumbnail({ post }: ImgProps) {
       return (
         <CompactFeedPostMedia
           post={post}
-          className={cx(styles.img, nsfw && styles.blurImg)}
+          className={cx(styles.img, blur && styles.blurImg)}
         />
       );
     }

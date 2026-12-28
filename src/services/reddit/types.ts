@@ -15,7 +15,24 @@ export interface RedditImage {
   height: number;
 }
 
-export interface RedditLink {
+type RichTextPart =
+  { e: "text"; t: string } | { e: "emoji"; a: string; u: string };
+
+interface AuthorFlair {
+  author_flair_text?: string | null;
+  author_flair_richtext?: RichTextPart[];
+  author_flair_background_color?: string | null;
+  author_flair_text_color?: string | null;
+}
+
+export interface Flair {
+  text: string;
+  parts: { text: string; image?: string }[];
+  background?: string;
+  color?: string;
+}
+
+export interface RedditLink extends AuthorFlair {
   id: string;
   name: string;
   title: string;
@@ -46,6 +63,11 @@ export interface RedditLink {
   removed_by_category?: string | null;
   thumbnail?: string;
   link_flair_text?: string | null;
+  link_flair_richtext?: RichTextPart[];
+  link_flair_background_color?: string | null;
+  link_flair_text_color?: string | null;
+  hide_score?: boolean;
+  archived?: boolean;
   post_hint?: string;
   is_gallery?: boolean;
   gallery_data?: { items: { media_id: string; caption?: string }[] };
@@ -67,7 +89,11 @@ export type RedditMediaMetadata = Record<
   { s?: { u?: string; gif?: string; mp4?: string } }
 >;
 
-export interface RedditComment {
+export interface RedditComment extends AuthorFlair {
+  score_hidden?: boolean;
+  stickied?: boolean;
+  locked?: boolean;
+  archived?: boolean;
   id: string;
   name: string;
   author: string;
