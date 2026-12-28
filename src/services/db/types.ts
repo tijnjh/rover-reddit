@@ -187,6 +187,13 @@ export type DefaultFeedType =
        * If local, "community"
        */
       name: string;
+    }
+  | {
+      type: typeof ODefaultFeedType.Multireddit;
+
+      /** owner/name */
+      multireddit: string;
+      title: string;
     };
 
 export const ODefaultFeedType = {
@@ -195,6 +202,7 @@ export const ODefaultFeedType = {
   Local: "local",
   Moderating: "moderating",
   CommunityList: "community-list",
+  Multireddit: "multireddit",
   Community: "community",
 } as const;
 

@@ -170,6 +170,8 @@ export function getPathForFeed(defaultFeed: DefaultFeedType): string {
       return "/mod";
     case ODefaultFeedType.CommunityList:
       return "";
+    case ODefaultFeedType.Multireddit:
+      return `/m/${defaultFeed.multireddit}`;
     case ODefaultFeedType.Community:
       return `/c/${defaultFeed.name}`;
   }

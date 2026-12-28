@@ -170,3 +170,29 @@ test("switches to dark mode on a schedule", async ({ page }) => {
   await page.clock.runFor(60_000);
   await expect(html).toHaveClass(/ion-palette-dark/);
 });
+
+test("can open a multireddit by default", async ({ page, reddit }) => {
+  reddit.routes.set("/api/multi/mine", () => [
+    {
+      kind: "LabeledMulti",
+      data: {
+        name: "space",
+        display_name: "Space",
+        path: "/user/luna/m/space",
+        owner: "luna",
+        subreddits: [{ name: "Astronomy" }],
+      },
+    },
+  ]);
+  await page.goto("/settings/general");
+  await page.locator("ion-item", { hasText: "Default Feed" }).click();
+  await page.getByRole("button", { name: "Multireddit" }).click();
+  await page.getByRole("button", { name: "Space" }).click();
+  await expect(
+    page.locator("ion-item", { hasText: "Default Feed" }),
+  ).toContainText("Space");
+  await page.waitForTimeout(300);
+
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/m\/luna\/space$/);
+});

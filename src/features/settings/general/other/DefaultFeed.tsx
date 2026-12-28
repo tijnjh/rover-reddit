@@ -1,6 +1,7 @@
-import { useIonModal } from "@ionic/react";
+import { useIonActionSheet, useIonModal } from "@ionic/react";
 import { noop } from "es-toolkit";
 import {
+  albumsOutline,
   homeOutline,
   listOutline,
   pinOutline,
@@ -13,6 +14,7 @@ import {
   handleSelector,
   loggedInSelector,
 } from "#/features/auth/authSelectors";
+import { multiredditsSelector } from "#/features/community/multireddit/multiredditSelectors";
 import { allPosts } from "#/features/icons";
 import SettingSelector from "#/features/settings/shared/SettingSelector";
 import CommunitySelectorModal from "#/features/shared/selectorModals/CommunitySelectorModal";
@@ -29,6 +31,8 @@ export default function DefaultFeed() {
   );
   const loggedIn = useAppSelector(loggedInSelector);
   const handle = useAppSelector(handleSelector);
+  const multireddits = useAppSelector(multiredditsSelector);
+  const [presentMultireddits] = useIonActionSheet();
 
   const [presentCommunitySelectorModal, onDismiss] = useIonModal(
     CommunitySelectorModal,
@@ -56,6 +60,8 @@ export default function DefaultFeed() {
     delete options["Moderating"];
   }
 
+  if (!multireddits?.length) delete options["Multireddit"];
+
   if (!handle || !defaultFeed) return; // must have specified handle
 
   return (
@@ -69,6 +75,27 @@ export default function DefaultFeed() {
           return noop; // nothing to dispatch
         }
 
+        if (type === ODefaultFeedType.Multireddit) {
+          presentMultireddits({
+            header: "Default Multireddit",
+            cssClass: "left-align-buttons",
+            buttons: (multireddits ?? []).map(({ owner, name, title }) => ({
+              text: title,
+              handler: () => {
+                dispatch(
+                  updateDefaultFeed({
+                    type,
+                    multireddit: `${owner}/${name}`,
+                    title,
+                  }),
+                );
+              },
+            })),
+          });
+
+          return noop;
+        }
+
         return updateDefaultFeed({ type });
       }}
       options={options}
@@ -77,6 +104,7 @@ export default function DefaultFeed() {
         [ODefaultFeedType.All]: allPosts,
         [ODefaultFeedType.Local]: trendingUpOutline,
         [ODefaultFeedType.CommunityList]: listOutline,
+        [ODefaultFeedType.Multireddit]: albumsOutline,
         [ODefaultFeedType.Community]: pinOutline,
         [ODefaultFeedType.Moderating]: shieldCheckmarkOutline,
       }}
@@ -92,6 +120,8 @@ export default function DefaultFeed() {
       }}
       getSelectedLabel={(option) => {
         if (option === ODefaultFeedType.CommunityList) return "List";
+        if (option === ODefaultFeedType.Multireddit)
+          if ("title" in defaultFeed) return defaultFeed.title;
         if (option === ODefaultFeedType.Community)
           if ("name" in defaultFeed) return `r/${defaultFeed.name}`;
       }}
