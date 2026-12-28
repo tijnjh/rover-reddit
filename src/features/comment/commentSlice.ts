@@ -264,8 +264,11 @@ export const receivedComments =
     dispatch(commentSlice.actions.receivedComments(comments));
 
     const { blockedPersonIds } = blockedIdsSelector(getState());
-    const collapsed = comments.filter((c) =>
-      blockedPersonIds.has(c.creator.id),
+    const { collapseAutoModerator } = getState().settings.general.comments;
+    const collapsed = comments.filter(
+      (c) =>
+        blockedPersonIds.has(c.creator.id) ||
+        (collapseAutoModerator && c.creator.name === "AutoModerator"),
     );
     if (collapsed.length)
       dispatch(

@@ -141,6 +141,7 @@ export interface SettingsState {
   };
   general: {
     comments: {
+      collapseAutoModerator: boolean;
       collapseCommentThreads: CommentThreadCollapse;
       tapToCollapse: TapToCollapseType;
       sort: VgerCommentSortTypeByMode;
@@ -270,6 +271,7 @@ const baseState: SettingsState = {
   },
   general: {
     comments: {
+      collapseAutoModerator: false,
       collapseCommentThreads: OCommentThreadCollapse.Never,
       highlightNewAccount: true,
       highlightNewComments: true,
@@ -400,6 +402,10 @@ export const settingsSlice = createSlice({
       state.general.posts.autoplayMedia = action.payload;
 
       db.setSetting("autoplay_media", action.payload);
+    },
+    setCollapseAutoModerator(state, action: PayloadAction<boolean>) {
+      state.general.comments.collapseAutoModerator = action.payload;
+      db.setSetting("collapse_auto_moderator", action.payload);
     },
     setCommentsCollapsed(state, action: PayloadAction<CommentThreadCollapse>) {
       state.general.comments.collapseCommentThreads = action.payload;
@@ -911,6 +917,7 @@ export const {
   setAlwaysUseReaderMode,
   setAutoHideRead,
   setAutoplayMedia,
+  setCollapseAutoModerator,
   setCommentsCollapsed,
   setCommentsTheme,
   setCommunityAtTop,
@@ -1039,6 +1046,7 @@ function hydrateStateWithGlobalSettings(
     },
     general: {
       comments: {
+        collapseAutoModerator: settings.collapse_auto_moderator,
         collapseCommentThreads: settings.collapse_comment_threads,
         highlightNewAccount: settings.highlight_new_account,
         highlightNewComments: settings.highlight_new_comments,

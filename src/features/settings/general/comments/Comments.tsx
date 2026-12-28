@@ -2,6 +2,7 @@ import { IonLabel, IonList } from "@ionic/react";
 
 import { ListHeader } from "#/features/settings/shared/formatting";
 
+import CollapseAutoModerator from "./CollapseAutoModerator";
 import CollapsedByDefault from "./CollapsedByDefault";
 import DefaultSort from "./DefaultSort";
 import HighlightNewAccount from "./HighlightNewAccount";
@@ -25,6 +26,7 @@ export default function Comments() {
         <RememberCommunityCommentSort />
         <HighlightNewComments />
         <CollapsedByDefault />
+        <CollapseAutoModerator />
         <TapToCollapse />
         <ShowJumpButton />
         <JumpButtonPosition />

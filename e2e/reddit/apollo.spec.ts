@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 
-import { expect, link, listing, test } from "./fixtures";
+import { expect, link, listing, reply, test } from "./fixtures";
+
+const POST = "/posts/reddit.com/c/Astronomy/comments/623698779";
 
 async function toggle(page: Page, path: string, label: string) {
   await page.goto(path);
@@ -24,6 +26,26 @@ test("labels profile totals as karma", async ({ page }) => {
   await expect(page.getByText("Comment Karma")).toBeVisible();
   await page.getByText("Post Karma").click();
   await expect(page.getByText("4,293 Total Karma")).toBeVisible();
+});
+
+test("collapses AutoModerator only when asked to", async ({ page, reddit }) => {
+  reddit.comments = [
+    reply("c1", "Please read the rules.", { author: "AutoModerator" }),
+    reply("c2", "Find a dark spot."),
+  ];
+  const rules = page.getByText("Please read the rules.");
+
+  await page.goto(POST);
+  await expect(rules).toBeVisible();
+
+  await toggle(page, "/settings/general", "Collapse AutoModerator");
+  await page.goto(POST);
+  await expect(page.getByText("Find a dark spot.")).toBeVisible();
+  await expect(rules).toBeHidden();
+
+  // It can still be opened
+  await page.getByText("AutoModerator").first().click();
+  await expect(rules).toBeVisible();
 });
 
 test("hides the tab bar while scrolling down", async ({ page, reddit }) => {

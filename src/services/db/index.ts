@@ -30,6 +30,7 @@ export interface GlobalSettingValueTypes {
   auto_hide_read: boolean;
   autoplay_media: types.AutoplayMediaType;
   blur_nsfw: types.PostBlurNsfwType;
+  collapse_auto_moderator: boolean;
   collapse_comment_threads: types.CommentThreadCollapse;
   comments_theme: types.CommentsThemeType;
   community_at_top: boolean;
@@ -123,6 +124,7 @@ export const ALL_GLOBAL_SETTINGS = arrayOfAll<keyof GlobalSettingValueTypes>()([
   "auto_hide_read",
   "autoplay_media",
   "blur_nsfw",
+  "collapse_auto_moderator",
   "collapse_comment_threads",
   "comments_theme",
   "community_at_top",
