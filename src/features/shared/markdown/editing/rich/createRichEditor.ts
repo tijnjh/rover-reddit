@@ -1,6 +1,10 @@
 import { createPlainEditor } from "editate";
 
-import { createEditateController, EditorController } from "../controller";
+import {
+  createEditateController,
+  EditorController,
+  focusAt,
+} from "../controller";
 
 export interface RichEditorHandle {
   controller: EditorController;
@@ -35,9 +39,8 @@ export function createRichEditor(
   const controller = createEditateController(editor, () => host);
 
   const focusToEnd = () => {
-    host?.focus({ preventScroll: true });
     const len = controller.getValue().length;
-    editor.selection = [len, len];
+    focusAt(editor, host, [len, len]);
   };
 
   const setHost = (element: HTMLElement | null) => {

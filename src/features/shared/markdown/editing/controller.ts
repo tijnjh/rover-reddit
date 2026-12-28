@@ -139,6 +139,58 @@ function liveDomState(
   return { value, caret: caret ?? value.length };
 }
 
+/** The node and offset in the DOM for an offset in the text */
+function toDomPosition(host: HTMLElement, offset: number): [Node, number] {
+  let remaining = offset;
+
+  for (const block of host.children) {
+    const length = block.textContent.length;
+    if (remaining > length) {
+      remaining -= length + 1; // the newline
+      continue;
+    }
+
+    const walker = host.ownerDocument.createTreeWalker(
+      block,
+      NodeFilter.SHOW_TEXT,
+    );
+    let node: Node | null;
+    while ((node = walker.nextNode()) !== null) {
+      const { length } = node as Text;
+      if (remaining <= length) return [node, remaining];
+      remaining -= length;
+    }
+
+    return [block, 0]; // an empty line
+  }
+
+  return [host, host.childNodes.length];
+}
+
+/**
+ * Focus the editor with the caret somewhere specific.
+ *
+ * Focusing a contenteditable moves the actual caret to the start. editate only
+ * hears about that later, and until then ignores being told to select what it
+ * thinks is selected already. So the actual caret has to be moved too.
+ */
+export function focusAt(
+  editor: PlainEditor,
+  host: HTMLElement | null,
+  [anchor, focus]: readonly [number, number],
+) {
+  host?.focus({ preventScroll: true });
+  editor.selection = [anchor, focus];
+
+  if (!host || host !== document.activeElement) return;
+  host.ownerDocument
+    .getSelection()
+    ?.setBaseAndExtent(
+      ...toDomPosition(host, anchor),
+      ...toDomPosition(host, focus),
+    );
+}
+
 export function createEditateController(
   editor: PlainEditor,
   getHost: () => HTMLElement | null,
@@ -229,8 +281,7 @@ export function createEditateController(
       // account switcher dismisses. editate writes the DOM selection on a
       // programmatic set, so this moves the real caret, not just the model. A
       // textarea keeps its selection natively and needs none of this.
-      getHost()?.focus();
-      editor.selection = committed;
+      focusAt(editor, getHost(), committed);
     },
     snapshotSelection: () => {
       attachReleaseListeners();
