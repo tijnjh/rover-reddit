@@ -1,0 +1,13 @@
+.time {
+  margin: 0;
+
+  font: inherit;
+  color: var(--ion-color-medium-shade);
+
+  background: none;
+  border: 0;
+
+  :global(.ion-palette-dark) & {
+    color-scheme: dark;
+  }
+}

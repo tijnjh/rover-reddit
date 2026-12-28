@@ -152,3 +152,21 @@ test("searches saved items, including ones not loaded yet", async ({
   await page.getByPlaceholder("Search Saved").fill("");
   await expect(page.getByText("Post 1-0", { exact: true })).toBeVisible();
 });
+
+test("switches to dark mode on a schedule", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("appearance--dark-use-system", "false");
+    localStorage.setItem(
+      "appearance--dark-schedule",
+      JSON.stringify({ enabled: true, from: "20:00", to: "07:00" }),
+    );
+  });
+  const html = page.locator("html");
+
+  await page.clock.install({ time: new Date(2024, 0, 15, 19, 59, 30) });
+  await page.goto("/settings/appearance/theme");
+  await expect(page.getByLabel("From")).toHaveValue("20:00");
+  await expect(html).not.toHaveClass(/ion-palette-dark/);
+  await page.clock.runFor(60_000);
+  await expect(html).toHaveClass(/ion-palette-dark/);
+});

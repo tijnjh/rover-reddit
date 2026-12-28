@@ -7,10 +7,11 @@ import { useAppSelector } from "#/store";
 import DarkMode from "./DarkMode";
 import DeviceMode from "./DeviceMode";
 import QuickSwitchDarkMode from "./QuickSwitchDarkMode";
+import ScheduleDarkMode from "./ScheduleDarkMode";
 import UserDarkMode from "./UserDarkMode";
 
 export default function System() {
-  const { usingSystemDarkMode } = useAppSelector(
+  const { usingSystemDarkMode, schedule } = useAppSelector(
     (state) => state.settings.appearance.dark,
   );
 
@@ -26,7 +27,9 @@ export default function System() {
         <DarkMode />
       </IonList>
 
-      {!usingSystemDarkMode && (
+      {!usingSystemDarkMode && <ScheduleDarkMode />}
+
+      {!usingSystemDarkMode && !schedule.enabled && (
         <>
           <UserDarkMode />
           <QuickSwitchDarkMode />

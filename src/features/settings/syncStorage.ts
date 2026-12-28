@@ -22,6 +22,7 @@ export const LOCALSTORAGE_KEYS = {
     USE_SYSTEM: "appearance--dark-use-system",
     USER_MODE: "appearance--dark-user-mode",
     PURE_BLACK: "appearance--pure-black",
+    SCHEDULE: "appearance--dark-schedule",
   },
   DEVICE_MODE: "appearance--device-mode",
   THEME: "appearance--theme",
@@ -43,6 +44,7 @@ export function getLocalStorageInitialState(): DeepPartial<SettingsState> {
     appearance: {
       dark: {
         pureBlack: get(LOCALSTORAGE_KEYS.DARK.PURE_BLACK),
+        schedule: get(LOCALSTORAGE_KEYS.DARK.SCHEDULE),
         userDarkMode: get(LOCALSTORAGE_KEYS.DARK.USER_MODE),
         usingSystemDarkMode: get(LOCALSTORAGE_KEYS.DARK.USE_SYSTEM),
       },

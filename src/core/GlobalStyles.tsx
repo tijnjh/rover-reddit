@@ -1,8 +1,14 @@
 import { Keyboard, KeyboardStyle } from "@capacitor/keyboard";
 import { StatusBar, Style } from "@capacitor/status-bar";
-import React, { createContext, useEffect, useLayoutEffect } from "react";
+import React, {
+  createContext,
+  useEffect,
+  useLayoutEffect,
+  useSyncExternalStore,
+} from "react";
 
 import { initialState as initialSettingsState } from "#/features/settings/settingsSlice";
+import { isDarkAt } from "#/helpers/darkSchedule";
 import { getPlatform } from "#/helpers/device";
 import useSystemDarkMode, {
   DARK_MEDIA_SELECTOR,
@@ -63,9 +69,15 @@ function updateDocumentTheme(
 
 // Prevent flash of white content and repaint before react component setup
 updateDocumentTheme(
-  initialSettingsState.appearance.dark.usingSystemDarkMode
-    ? window.matchMedia(DARK_MEDIA_SELECTOR).matches
-    : initialSettingsState.appearance.dark.userDarkMode,
+  (() => {
+    const { usingSystemDarkMode, schedule, userDarkMode } =
+      initialSettingsState.appearance.dark;
+
+    if (usingSystemDarkMode)
+      return window.matchMedia(DARK_MEDIA_SELECTOR).matches;
+    if (schedule.enabled) return isDarkAt(schedule, new Date());
+    return userDarkMode;
+  })(),
   initialSettingsState.appearance.dark.pureBlack,
   initialSettingsState.appearance.theme,
 );
@@ -141,11 +153,27 @@ export default function GlobalStyles({ children }: React.PropsWithChildren) {
 function useComputeIsDark(): boolean {
   const systemDarkMode = useSystemDarkMode(); // sets up document listeners
 
-  const { userDarkMode, usingSystemDarkMode } = useAppSelector(
+  const { userDarkMode, usingSystemDarkMode, schedule } = useAppSelector(
     (state) => state.settings.appearance.dark,
   );
 
-  return usingSystemDarkMode ? systemDarkMode : userDarkMode;
+  const scheduledDarkMode = useSyncExternalStore(subscribeToClock, () =>
+    isDarkAt(schedule, new Date()),
+  );
+
+  if (usingSystemDarkMode) return systemDarkMode;
+  return schedule.enabled ? scheduledDarkMode : userDarkMode;
+}
+
+function subscribeToClock(onChange: () => void) {
+  const timer = window.setInterval(onChange, 15_000);
+  // Timers stop while the app is in the background
+  document.addEventListener("visibilitychange", onChange);
+
+  return () => {
+    window.clearInterval(timer);
+    document.removeEventListener("visibilitychange", onChange);
+  };
 }
 
 export const DarkContext = createContext(false);

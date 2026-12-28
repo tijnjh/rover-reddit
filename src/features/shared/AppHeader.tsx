@@ -25,11 +25,11 @@ function UncollapsedAppHeader(props: ComponentProps<typeof AppHeader>) {
 const onLongPressHeader: LongPressCallback = (e) => {
   if (e.target instanceof HTMLElement && e.target.tagName === "INPUT") return;
 
-  const { usingSystemDarkMode, userDarkMode, quickSwitch } =
+  const { usingSystemDarkMode, userDarkMode, quickSwitch, schedule } =
     store.getState().settings.appearance.dark;
 
   if (!quickSwitch) return;
-  if (usingSystemDarkMode) return;
+  if (usingSystemDarkMode || schedule.enabled) return;
 
   store.dispatch(setUserDarkMode(!userDarkMode));
 };

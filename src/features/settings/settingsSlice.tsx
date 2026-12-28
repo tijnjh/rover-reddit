@@ -23,6 +23,7 @@ import {
   VgerPostSortTypeByMode,
 } from "#/features/feed/sort/PostSort";
 import { VgerSearchSortTypeByMode } from "#/features/feed/sort/SearchSort";
+import type { DarkSchedule } from "#/helpers/darkSchedule";
 import { getPlatform } from "#/helpers/device";
 import { DeepPartial } from "#/helpers/typescript";
 import { VgerCommunitySortTypeByMode } from "#/routes/pages/search/results/CommunitySort";
@@ -133,6 +134,7 @@ export interface SettingsState {
       userDarkMode: boolean;
       pureBlack: boolean;
       quickSwitch: boolean;
+      schedule: DarkSchedule;
     };
     deviceMode: Mode;
     theme: AppThemeType;
@@ -227,6 +229,7 @@ const baseState: SettingsState = {
     dark: {
       pureBlack: true,
       quickSwitch: true,
+      schedule: { enabled: false, from: "20:00", to: "07:00" },
       userDarkMode: false,
       usingSystemDarkMode: true,
     },
@@ -455,6 +458,10 @@ export const settingsSlice = createSlice({
     setConfirmLeaveFeedPrompt(state, action: PayloadAction<boolean>) {
       state.general.confirmLeaveFeedPrompt = action.payload;
       db.setSetting("confirm_leave_feed_prompt", action.payload);
+    },
+    setDarkSchedule(state, action: PayloadAction<DarkSchedule>) {
+      state.appearance.dark.schedule = action.payload;
+      set(LOCALSTORAGE_KEYS.DARK.SCHEDULE, action.payload);
     },
     setDefaultCommentSort(
       state,
@@ -947,6 +954,7 @@ export const {
   setCompactShowVotingButtons,
   setCompactThumbnailSize,
   setConfirmLeaveFeedPrompt,
+  setDarkSchedule,
   setDatabaseError,
   setDefaultCommentSort,
   setDefaultFeed,
