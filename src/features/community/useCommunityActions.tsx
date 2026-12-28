@@ -4,6 +4,7 @@ import { Community, SubscribedType } from "threadiverse";
 
 import { SharedDialogContext } from "#/features/auth/SharedDialogContext";
 import {
+  followIdsSelector,
   isAdminSelector,
   localUserSelector,
   showNsfw,
@@ -47,11 +48,16 @@ export default function useCommunityActions(
   // useGetHandle as signal to react compiler to optimize
   const communityHandle = useGetHandle(community);
 
-  const subscribedSourceOfTruth = useAppSelector((state) =>
-    state.community.communityByHandle[communityHandle]
-      ? state.community.communityByHandle[communityHandle]?.subscribed
-      : subscribedFromPayload,
-  );
+  const subscribedSourceOfTruth = useAppSelector((state) => {
+    const known =
+      state.community.communityByHandle[communityHandle.toLowerCase()];
+    if (known) return known.subscribed;
+
+    // Reddit's posts don't tell whether you're subscribed
+    if (followIdsSelector(state).includes(community.id)) return "Subscribed";
+
+    return subscribedFromPayload;
+  });
   const router = useOptimizedIonRouter();
   const buildGeneralBrowseLink = useBuildGeneralBrowseLink();
   const [presentActionSheet] = useIonActionSheet();

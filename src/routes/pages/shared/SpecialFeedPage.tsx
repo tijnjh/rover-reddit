@@ -90,7 +90,8 @@ export default function SpecialFeedPage({ type }: SpecialFeedProps) {
 
     const potentialCommunity =
       communityByHandle[getHandle(item.community).toLowerCase()];
-    if (potentialCommunity) return !potentialCommunity.subscribed;
+    if (potentialCommunity)
+      return potentialCommunity.subscribed === "NotSubscribed";
 
     return !followIds.includes(item.community.id);
   }
