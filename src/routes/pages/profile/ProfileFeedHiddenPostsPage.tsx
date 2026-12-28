@@ -1,126 +1,40 @@
-import {
-  IonBackButton,
-  IonButton,
-  IonButtons,
-  IonTitle,
-  IonToolbar,
-} from "@ionic/react";
-import { compact } from "es-toolkit";
-import { useRef } from "react";
-import { NotFoundError } from "threadiverse";
+import { IonButton } from "@ionic/react";
+import { useCallback } from "react";
 
-import { userHandleSelector } from "#/features/auth/authSelectors";
 import { FetchFn } from "#/features/feed/Feed";
-import PostCommentFeed, {
-  PostCommentItem,
-} from "#/features/feed/PostCommentFeed";
+import { PostCommentItem } from "#/features/feed/PostCommentFeed";
 import useResetHiddenPosts from "#/features/feed/useResetHiddenPosts";
 import { postHiddenByIdSelector } from "#/features/post/postSlice";
-import AppHeader from "#/features/shared/AppHeader";
-import { AppPage } from "#/helpers/AppPage";
-import { useBuildGeneralBrowseLink } from "#/helpers/routes";
 import useClient from "#/helpers/useClient";
-import useRequiredParams from "#/helpers/useRequiredParams";
-import FeedContent from "#/routes/pages/shared/FeedContent";
-import { db } from "#/services/db";
-import { IPostMetadata } from "#/services/db/types";
-import store, { useAppSelector } from "#/store";
+import { LIMIT } from "#/services/lemmy";
+import { useAppSelector } from "#/store";
 
-// Currently, we have to fetch each post with a separate API call.
-// That's why the page size is only 10
-const LIMIT = 10;
+import BaseProfileFeedItemsPage from "./BaseProfileFeedItemsPage";
 
 export default function ProfileFeedHiddenPostsPage() {
-  const buildGeneralBrowseLink = useBuildGeneralBrowseLink();
-  const handle = useAppSelector(userHandleSelector);
-  const { handle: handleWithoutServer } = useRequiredParams<{
-    handle: string;
-  }>();
   const client = useClient();
-
-  // This is just used to trigger a re-render when the list changes
   const postHiddenById = useAppSelector(postHiddenByIdSelector);
-
   const resetHiddenPosts = useResetHiddenPosts();
 
-  const lastPageNumberRef = useRef(1);
-  const lastPageItemsRef = useRef<IPostMetadata[]>([]);
+  const fetchFn: FetchFn<PostCommentItem> = async (page_cursor) =>
+    client.listPersonHidden({ page_cursor, limit: LIMIT });
 
-  const fetchFn: FetchFn<PostCommentItem> = async (page_cursor, ...rest) => {
-    postHiddenById; // eslint-disable-line @typescript-eslint/no-unused-expressions -- Trigger rerender when this changes
-
-    if (!handle) return { data: [] };
-    const page = page_cursor ?? 1;
-    if (typeof page === "string") return { data: [] };
-
-    const hiddenPostMetadatas = await db.getHiddenPostMetadatasPaginated(
-      handle,
-      page,
-      LIMIT,
-      // If we're switching to the next page then we can pass the last page's
-      // items to the db so that it can use them to determine the next page's
-      // items. This is a performance optimization. If we're jumping to a
-      // random page then we can't do this. Normally this shouldn't happen
-      // because we're only ever fetching the next page. But just in case...
-      lastPageNumberRef.current + 1 === page
-        ? lastPageItemsRef.current
-        : undefined,
-    );
-
-    lastPageNumberRef.current = page;
-    lastPageItemsRef.current = hiddenPostMetadatas;
-
-    const postIds = hiddenPostMetadatas.map((metadata) => metadata.post_id);
-
-    const result = await Promise.all(
-      postIds.map(async (postId) => {
-        const potentialPost = store.getState().post.postById[postId];
-        if (typeof potentialPost === "object") return potentialPost;
-
-        try {
-          return await client.getPost({ id: postId }, ...rest);
-        } catch (error) {
-          if (error instanceof NotFoundError) return;
-
-          throw error;
-        }
-      }),
-    );
-
-    return {
-      data: compact(result).map((post) =>
-        "post_view" in post ? post.post_view : post,
-      ),
-      next_page: page + 1,
-    };
-  };
+  // Remove posts from the list as they're unhidden
+  const filterFn = useCallback(
+    (item: PostCommentItem) => postHiddenById[item.post.id]?.hidden !== false,
+    [postHiddenById],
+  );
 
   return (
-    <AppPage>
-      <AppHeader>
-        <IonToolbar>
-          <IonTitle>Hidden Posts</IonTitle>
-          <IonButtons slot="start">
-            <IonBackButton
-              text={handleWithoutServer}
-              defaultHref={buildGeneralBrowseLink(`/u/${handleWithoutServer}`)}
-            />
-          </IonButtons>
-          <IonButtons slot="end">
-            <IonButton onClick={() => resetHiddenPosts()} color="danger">
-              Reset
-            </IonButton>
-          </IonButtons>
-        </IonToolbar>
-      </AppHeader>
-      <FeedContent>
-        <PostCommentFeed
-          fetchFn={fetchFn}
-          limit={LIMIT}
-          filterHiddenPosts={false}
-          filterKeywordsAndWebsites={false}
-        />
-      </FeedContent>
-    </AppPage>
+    <BaseProfileFeedItemsPage
+      label="Hidden Posts"
+      fetchFn={fetchFn}
+      filterFn={filterFn}
+      sortComponent={
+        <IonButton onClick={() => resetHiddenPosts()} color="danger">
+          Reset
+        </IonButton>
+      }
+    />
   );
 }

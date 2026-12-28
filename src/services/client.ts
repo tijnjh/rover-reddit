@@ -26,7 +26,11 @@ export function buildBaseClientUrl(url: string): string {
   return `https://${url}`;
 }
 
-export type Client = ThreadiverseClient & Pick<RedditClient, "voteOnComment">;
+export type Client = ThreadiverseClient &
+  Pick<
+    RedditClient,
+    "listPersonHidden" | "setPostsHidden" | "unhideAllPosts" | "voteOnComment"
+  >;
 
 export function getClient(_url: string, jwt?: string): Client {
   const username = jwt ? usernameFromJwt(jwt) : undefined;

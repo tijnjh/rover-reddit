@@ -14,11 +14,13 @@ import FeedContent from "#/routes/pages/shared/FeedContent";
 interface BaseProfileFeedItemsPageProps {
   label: string;
   fetchFn: FetchFn<PostCommentItem>;
+  filterFn?: (item: PostCommentItem) => boolean;
   sortComponent?: React.ReactNode;
 }
 
 export default function BaseProfileFeedItemsPage({
   fetchFn,
+  filterFn,
   sortComponent,
   label,
 }: BaseProfileFeedItemsPageProps) {
@@ -44,6 +46,7 @@ export default function BaseProfileFeedItemsPage({
       <FeedContent>
         <PostCommentFeed
           fetchFn={fetchFn}
+          filterFn={filterFn}
           filterHiddenPosts={false}
           filterKeywordsAndWebsites={false}
         />

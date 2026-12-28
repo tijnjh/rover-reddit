@@ -127,3 +127,29 @@ test("lists and unblocks people who are blocked on Reddit", async ({
     .click();
   await expect(page.getByText("troll", { exact: true })).toHaveCount(0);
 });
+
+test("hides posts on Reddit and lists them from there", async ({
+  page,
+  reddit,
+}) => {
+  await page.goto(all);
+  const title = page.getByText("Observing the night sky", { exact: true });
+  await expect(title).toBeVisible();
+  const hide = page.waitForRequest((r) => r.url().includes("/api/hide?"));
+  await page.getByRole("button", { name: "More" }).first().click();
+  await page.getByRole("button", { name: "Hide", exact: true }).click();
+  expect((await hide).postData()).toBe("id=t3_abc123");
+  await expect(title).toHaveCount(0);
+
+  reddit.posts[0]!.data.hidden = true;
+  await page.goto("/profile/reddit.com/u/luna/hidden");
+  await expect(title).toBeVisible();
+  const unhide = page.waitForRequest((r) => r.url().includes("/api/unhide?"));
+  reddit.routes.set("/api/unhide", () => {
+    reddit.posts = [];
+    return {};
+  });
+  await page.getByRole("button", { name: "Reset" }).click();
+  await page.getByRole("button", { name: "Reset hidden posts" }).click();
+  await unhide;
+});

@@ -1,3 +1,4 @@
+import { chunk } from "es-toolkit";
 import {
   BaseClient,
   CommentView,
@@ -363,6 +364,8 @@ export default class RedditClient extends BaseClient {
         limit: limitOf(payload.limit),
         after: after(payload.page_cursor),
         sr_detail: true,
+        // Rover filters hidden posts itself, so that they can be shown again
+        show: "all",
       },
     );
 
@@ -370,6 +373,66 @@ export default class RedditClient extends BaseClient {
       data: listing.data.children.map((c) => postView(c.data)),
       next_page: nextPage(listing),
     };
+  }
+
+  private hideQueue = new Map<string, boolean>();
+  private hideTimer?: ReturnType<typeof setTimeout>;
+
+  /**
+   * Posts can be hidden in quick succession while scrolling, so they're sent
+   * to Reddit together
+   */
+  setPostsHidden(ids: number[], hidden: boolean) {
+    this.me();
+    for (const id of ids) this.hideQueue.set(`t3_${this.postId36(id)}`, hidden);
+
+    clearTimeout(this.hideTimer);
+    this.hideTimer = setTimeout(() => {
+      this.flushHidden().catch((error) =>
+        console.warn("Couldn't sync hidden posts", error),
+      );
+    }, 1_000);
+  }
+
+  private async flushHidden() {
+    const queued = [...this.hideQueue];
+    this.hideQueue.clear();
+
+    for (const hidden of [true, false]) {
+      const names = queued.filter((q) => q[1] === hidden).map(([name]) => name);
+      for (const id of chunk(names, 50))
+        await this.act(hidden ? "/api/hide" : "/api/unhide", {
+          id: id.join(","),
+        });
+    }
+  }
+
+  async listPersonHidden(payload: {
+    limit?: number;
+    page_cursor?: PageCursor;
+  }) {
+    await this.flushHidden();
+    return this.userContent(`/user/${this.me()}/hidden`, {
+      limit: limitOf(payload.limit),
+      after: after(payload.page_cursor),
+    });
+  }
+
+  async unhideAllPosts() {
+    await this.flushHidden();
+
+    // Unhidden posts leave the listing, so its first page keeps moving up
+    for (let page = 0; page < 10; page++) {
+      const { data } = await this.http.get<Listing<LinkThing>>(
+        `/user/${this.me()}/hidden`,
+        { limit: 100 },
+      );
+      const names = data.children.map((child) => child.data.name);
+      if (!names.length) return;
+
+      for (const id of chunk(names, 50))
+        await this.act("/api/unhide", { id: id.join(",") });
+    }
   }
 
   async getPost(payload: { id: number; comment_id?: number }) {

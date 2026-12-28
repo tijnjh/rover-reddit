@@ -195,6 +195,7 @@ export const updatePostHidden = createAsyncThunk(
     };
 
     await db.upsertPostMetadata(newPostMetadata);
+    clientSelector(rootState).setPostsHidden([postId], hidden);
 
     return { metadata: newPostMetadata, immediate };
   },
@@ -225,6 +226,7 @@ export const bulkUpdatePostsHidden = createAsyncThunk(
     await Promise.all(
       newPostMetadata.map((metadata) => db.upsertPostMetadata(metadata)),
     );
+    clientSelector(rootState).setPostsHidden(postIds, hidden);
 
     return { metadata: newPostMetadata, immediate };
   },
@@ -254,6 +256,10 @@ export const receivedPosts = createAsyncThunk(
       postMetadatas = [];
       console.error("Error fetching post metadatas", error);
     }
+
+    // Posts hidden on reddit.com, or on another device
+    for (const { post, hidden } of posts)
+      if (hidden) postHiddenById[post.id] = true;
 
     for (const postMetadata of postMetadatas) {
       postHiddenById[postMetadata.post_id] = !!postMetadata.hidden;
@@ -453,6 +459,7 @@ export const clearHidden =
   () => async (dispatch: AppDispatch, getState: () => RootState) => {
     const handle = userHandleSelector(getState());
     if (!handle) return;
+    await clientSelector(getState()).unhideAllPosts();
     await db.clearHiddenPosts(handle);
     await dispatch(resetHidden());
   };
