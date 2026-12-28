@@ -29,6 +29,7 @@ import { useAppSelector } from "#/store";
 import EndPost, { EndPostProps } from "./endItems/EndPost";
 import FeedLoadMoreFailed from "./endItems/FeedLoadMoreFailed";
 import FetchMore from "./endItems/FetchMore";
+import PageEnding from "./endItems/PageEnding";
 import { getScrolledPastRange, useRangeChange } from "./useRangeChange";
 
 import styles from "./Feed.module.css";
@@ -80,6 +81,9 @@ export interface FeedProps<I> extends Partial<
 
   communityName?: string;
 
+  /** Mark where each loaded page stops */
+  showPageEndings?: boolean;
+
   /**
    * Run some logic before normal feed refresh
    * @returns false to skip default feed refresh behavior
@@ -106,10 +110,12 @@ export default function Feed<I>({
   renderCustomEmptyContent,
   onRemovedFromTop,
   onPull,
+  showPageEndings,
 }: FeedProps<I>) {
   const [cursor, setCursor] = useState<PageCursor | undefined>();
   const [numberedPage, setNumberedPage] = useState(0);
   const [items, setItems] = useState<I[]>([]);
+  const [pages, setPages] = useState<I[][]>([]);
 
   // Loading needs to be initially `undefined` so that IonRefresher is
   // never initially rendered, which breaks pull to refresh on Android
@@ -141,6 +147,19 @@ export default function Feed<I>({
     () => (filterFn ? items.filter(filterFn) : items),
     [filterFn, items],
   );
+
+  const pageEndings = useMemo(() => {
+    const endings = new Map<I, number>();
+    if (!showPageEndings) return endings;
+
+    // The newest page ends at the footer
+    const visible = new Set(filteredItems);
+    pages.slice(0, -1).forEach((page, i) => {
+      const last = page.findLast((item) => visible.has(item));
+      if (last) endings.set(last, i + 1);
+    });
+    return endings;
+  }, [showPageEndings, filteredItems, pages]);
 
   function setAtEnd(atEnd: boolean) {
     _setAtEnd(atEnd);
@@ -252,6 +271,9 @@ export default function Feed<I>({
         });
       }
 
+      setPages((pages) =>
+        refresh ? [filteredNewPageItems] : [...pages, filteredNewPageItems],
+      );
       setNumberedPage((numberedPage) => (refresh ? 1 : numberedPage + 1));
       setCursor(currentCursor);
     },
@@ -403,6 +425,9 @@ export default function Feed<I>({
           {filteredItems.map((item, i) => (
             <Fragment key={getIndex ? getIndex(item) : i}>
               {renderItemContent(item)}
+              {pageEndings.has(item) && (
+                <PageEnding page={pageEndings.get(item)!} />
+              )}
             </Fragment>
           ))}
           {footer}

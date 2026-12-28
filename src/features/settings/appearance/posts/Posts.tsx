@@ -10,6 +10,7 @@ import EmbedExternalMedia from "./EmbedExternalMedia";
 import PostSize from "./PostSize";
 import RememberType from "./RememberType";
 import ShowCommunityIcons from "./ShowCommunityIcons";
+import ShowPageEndings from "./ShowPageEndings";
 import SubscribedIcon from "./SubscribedIcon";
 
 export default function Posts() {
@@ -28,6 +29,7 @@ export default function Posts() {
         <SubscribedIcon />
         <AlwaysShowAuthor />
         <EmbedCrossposts />
+        <ShowPageEndings />
       </IonList>
     </>
   );

@@ -77,6 +77,29 @@ test("remembers collapsed child comments per subreddit", async ({
   expect(depths().at(-1)).toBe(collapsed);
 });
 
+test("marks where each page of a feed ends", async ({ page, reddit }) => {
+  reddit.routes.set("/hot", (url) =>
+    url.searchParams.get("after")
+      ? listing(manyPosts(30, 2))
+      : listing(manyPosts(30), "t3_next"),
+  );
+  reddit.routes.set("/best", reddit.routes.get("/hot")!);
+  await toggle(page, "/settings/appearance", "Show Page Endings");
+
+  await page.goto("/posts/reddit.com/home");
+  await expect(page.getByText("Post 1-0", { exact: true })).toBeVisible();
+  await page.getByText("Post 1-0", { exact: true }).hover();
+  await expect(async () => {
+    await page
+      .locator(".virtual-scroller")
+      .last()
+      .evaluate((el) => el.scrollBy(0, 400));
+    await expect(page.getByText("Page 1", { exact: true })).toBeVisible({
+      timeout: 200,
+    });
+  }).toPass();
+});
+
 test("hides the tab bar while scrolling down", async ({ page, reddit }) => {
   reddit.posts = manyPosts(40);
   const tabBar = page.locator("ion-tab-bar");

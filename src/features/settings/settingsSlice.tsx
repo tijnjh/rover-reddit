@@ -114,6 +114,7 @@ export interface SettingsState {
       alwaysShowAuthor: boolean;
       communityAtTop: boolean;
       subscribedIcon: ShowSubscribedIcon;
+      showPageEndings: boolean;
     };
     large: {
       showVotingButtons: boolean;
@@ -253,6 +254,7 @@ const baseState: SettingsState = {
       embedExternalMedia: true,
       rememberType: false,
       showCommunityIcons: true,
+      showPageEndings: false,
       subscribedIcon: OShowSubscribedIcon.Never,
       // Desktop app: information-dense UI fits desktop better
       type:
@@ -653,6 +655,10 @@ export const settingsSlice = createSlice({
       state.general.comments.showJumpButton = action.payload;
       db.setSetting("show_jump_button", action.payload);
     },
+    setShowPageEndings(state, action: PayloadAction<boolean>) {
+      state.appearance.posts.showPageEndings = action.payload;
+      db.setSetting("show_page_endings", action.payload);
+    },
     setShowSystemTitlebar(state, action: PayloadAction<boolean>) {
       state.appearance.general.showSystemTitlebar = action.payload;
       db.setSetting("show_system_titlebar", action.payload);
@@ -983,6 +989,7 @@ export const {
   setShowHiddenInCommunities,
   setShowHideReadButton,
   setShowJumpButton,
+  setShowPageEndings,
   setShowSystemTitlebar,
   setSubscribedIcon,
   setTagsEnabled,
@@ -1048,6 +1055,7 @@ function hydrateStateWithGlobalSettings(
         embedExternalMedia: settings.embed_external_media,
         rememberType: settings.remember_post_appearance_type,
         showCommunityIcons: settings.show_community_icons,
+        showPageEndings: settings.show_page_endings,
         subscribedIcon: settings.subscribed_icon,
         type: settings.post_appearance_type,
       },

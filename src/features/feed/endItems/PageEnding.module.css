@@ -1,0 +1,10 @@
+.container {
+  padding: 8px;
+
+  text-align: center;
+  font-size: 0.8em;
+  font-weight: 500;
+
+  color: var(--ion-color-text-aside);
+  border-bottom: 1px solid var(--thick-separator-color);
+}

@@ -78,6 +78,9 @@ export default function PostCommentFeed({
   const neverShowReadPosts = useAppSelector(
     (state) => state.settings.general.posts.neverShowReadPosts,
   );
+  const showPageEndings = useAppSelector(
+    (state) => state.settings.appearance.posts.showPageEndings,
+  );
   const autohidePostIfNeeded = useAutohidePostIfNeeded();
 
   const itemsRef = useRef<PostCommentItem[]>(undefined);
@@ -255,6 +258,7 @@ export default function PostCommentFeed({
       renderItemContent={renderItemContent}
       {...rest}
       communityName={communityName}
+      showPageEndings={showPageEndings}
       itemsRef={itemsRef}
       onRemovedFromTop={
         !disableMarkingRead && markReadOnScroll
