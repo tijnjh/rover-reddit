@@ -134,3 +134,50 @@ test("a spoiler image is blurred in the feed and available on tap", async ({
   await thumb.click();
   await expect(page.locator(".pswp .pswp__img").first()).toBeVisible();
 });
+
+test("a tall image is cropped in the feed and shown whole when tapped", async ({
+  page,
+  reddit,
+}) => {
+  const tall = "https://preview.redd.it/tall.jpg";
+  await page.route(tall, (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1800"><rect width="100%" height="100%" fill="#b56738"/><rect width="100%" height="300" fill="#193053"/></svg>`,
+    }),
+  );
+  reddit.posts = [
+    link({
+      is_self: false,
+      url: tall,
+      selftext: "",
+      post_hint: "image",
+    }),
+  ];
+  await page.goto("/posts/reddit.com/home");
+  const thumb = page.locator(`img[src="${tall}"]`).first();
+  await expect
+    .poll(async () => {
+      const box = await thumb.boundingBox();
+      return box && box.height / box.width;
+    })
+    .toBeCloseTo(1.25, 1);
+
+  await thumb.click();
+  const image = page.locator(
+    ".pswp img.pswp__img:not(.pswp__img--placeholder)",
+  );
+  await expect
+    .poll(async () => {
+      const box = await image.first().boundingBox();
+      return box && box.height / box.width;
+    })
+    .toBeCloseTo(3, 1);
+  expect((await image.first().boundingBox())!.height).toBeLessThanOrEqual(
+    page.viewportSize()!.height,
+  );
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".pswp")).toBeHidden();
+  await expect(thumb).toBeVisible();
+});

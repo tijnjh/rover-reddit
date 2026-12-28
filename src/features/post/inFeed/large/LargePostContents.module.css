@@ -23,4 +23,13 @@
 .imageContainer {
   overflow: hidden;
   margin: 0 -12px;
+
+  container-type: inline-size;
+
+  /* Crop tall images to 4:5 (top first, for screenshots). Tap shows it all. */
+  img {
+    max-height: min(125cqw, max(100vh, 1000px));
+    object-fit: cover;
+    object-position: top;
+  }
 }
