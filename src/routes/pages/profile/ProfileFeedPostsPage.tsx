@@ -53,7 +53,11 @@ export default function ProfileFeedPostsPage() {
       fetchFn={fetchFn}
       sortComponent={
         mode !== "lemmyv1" && (
-          <PostSort sort={effectiveSort} setSort={setSort} />
+          <PostSort
+            exclude={["Best", "Rising"]}
+            sort={effectiveSort}
+            setSort={setSort}
+          />
         )
       }
     />

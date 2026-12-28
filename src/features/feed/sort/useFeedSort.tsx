@@ -22,6 +22,7 @@ import {
   VgerCommunitySortType,
   VgerCommunitySortTypeByMode,
 } from "#/routes/pages/search/results/CommunitySort";
+import { RedditSortParams } from "#/services/reddit/sorts";
 import { useAppDispatch, useAppSelector } from "#/store";
 
 import { AnyFeed } from "../helpers";
@@ -42,7 +43,11 @@ import {
   VgerPostSortType,
   VgerPostSortTypeByMode,
 } from "./PostSort";
-import { VgerSearchSortType, VgerSearchSortTypeByMode } from "./SearchSort";
+import {
+  SEARCH_SORT_BY_MODE,
+  VgerSearchSortType,
+  VgerSearchSortTypeByMode,
+} from "./SearchSort";
 import { isTopSort, topSortToDuration, VgerTopSort } from "./topSorts";
 
 interface VgerSortsByContext {
@@ -65,12 +70,6 @@ interface Sorts {
   search: SearchSortType;
   communities: CommunitySortType;
 }
-
-type AnyVgerSort =
-  | VgerPostSortType
-  | VgerCommentSortType
-  | VgerSearchSortType
-  | VgerCommunitySortType;
 
 type UnhydratedSortOptions<S> = readonly (S | { children: readonly S[] })[];
 
@@ -98,7 +97,7 @@ export default function useFeedSort<Context extends FeedSortContext>(
   context: Context,
   feed?: AnyFeed | undefined,
   overrideSort?:
-    VgerSortsByContextByMode[Context] | VgerSortsByContext[Context],
+    VgerSortsByContextByMode[Context] | VgerSortsByContext[Context] | null,
 ) {
   type Sort = VgerSortsByContext[Context];
 
@@ -118,6 +117,7 @@ export default function useFeedSort<Context extends FeedSortContext>(
 
   const getOverrideSort = useCallback(
     (mode: ThreadiverseMode): Sort | null | undefined => {
+      if (overrideSort === null) return undefined; // Waiting for the post’s suggested sort
       if (!overrideSort) return null;
       if (typeof overrideSort === "string") return overrideSort;
       return overrideSort[mode] as Sort;
@@ -187,7 +187,42 @@ export default function useFeedSort<Context extends FeedSortContext>(
     [context, dispatch, feed, rememberCommunitySort],
   );
 
-  return [sort, setSort] as const;
+  // Older Rover builds saved Voyager names. Keep valid choices, including
+  // per-subreddit choices, and never send a Home-only sort to another feed.
+  const effective =
+    mode === "lemmyv0" && sort
+      ? (normalizeRedditSort(context, sort, feed) as Sort)
+      : sort;
+  return [effective, setSort] as const;
+}
+
+export function normalizeRedditSort(
+  context: FeedSortContext,
+  sort: string,
+  feed?: AnyFeed,
+) {
+  switch (context) {
+    case "posts": {
+      if (
+        sort === "Best" &&
+        !(feed && "listingType" in feed && feed.listingType === "subscribed")
+      )
+        return "Hot";
+      if (sort === "Scaled") return "Rising";
+      return findSortOptionUnhydrated(sort, POST_SORT_BY_MODE.lemmyv0) ?? "Hot";
+    }
+    case "comments":
+      return (
+        findSortOptionUnhydrated(sort, COMMENT_SORT_BY_MODE.lemmyv0) ?? "Best"
+      );
+    case "search":
+      return (
+        findSortOptionUnhydrated(sort, SEARCH_SORT_BY_MODE.lemmyv0) ??
+        "Relevance"
+      );
+    case "communities":
+      return sort === "New" ? "New" : "Popular";
+  }
 }
 
 function findFeedContext(
@@ -246,6 +281,8 @@ export function getProfilePostSort(
   if (!sort) return sort;
 
   if (mode === "lemmyv1") return "New";
+  if (mode === "lemmyv0" && (sort === "Best" || sort === "Rising"))
+    return "New";
 
   return findSortOptionUnhydrated(sort, POST_SORT_BY_MODE[mode]) ?? "New";
 }
@@ -286,6 +323,11 @@ export function getProfileCommentSort(
   if (!sort) return sort;
 
   if (mode === "lemmyv1") return "New";
+  if (
+    mode === "lemmyv0" &&
+    !["New", "Top", "Controversial", "Hot"].includes(sort)
+  )
+    return "New";
 
   return findSortOptionUnhydrated(sort, COMMENT_SORT_BY_MODE[mode]) ?? "New";
 }
@@ -305,14 +347,19 @@ export function getProfileCommentSortParams(
       // Lemmy v0's getPersonDetails route uses its post-sort vocabulary.
       return {
         mode,
-        sort: validSort === "Top" ? "TopAll" : validSort,
+        sort:
+          validSort === "Top"
+            ? "TopAll"
+            : validSort === "Controversial"
+              ? "Controversial"
+              : "New",
       };
     }
     case "lemmyv1":
       // Lemmy v1's person-content route has no sort parameter.
       return { mode };
     case "piefed":
-      return { mode, sort: validSort };
+      return { mode, sort: validSort as VgerCommentSortTypeByMode["piefed"] };
   }
 }
 
@@ -351,9 +398,7 @@ function convertCommunitySortToParams(
 ): CommunitySortTypeByMode[ThreadiverseMode] {
   switch (mode) {
     case "lemmyv0":
-      return convertPostSortToLemmyV0Params(
-        sort as VgerCommunitySortTypeByMode["lemmyv0"],
-      );
+      return { mode, sort: sort === "New" ? "New" : "Hot" };
     case "lemmyv1":
       return convertCommunitySortToLemmyV1Params(
         sort as VgerCommunitySortTypeByMode["lemmyv1"],
@@ -405,6 +450,9 @@ function convertSearchSortToParams(
 ): SearchSortTypeByMode[ThreadiverseMode] {
   switch (mode) {
     case "lemmyv0":
+      if (sort === "Relevance" || sort === "Activity")
+        return redditSortParams(sort);
+      if (sort === "MostComments") return { mode, sort };
       return convertPostSortToLemmyV0Params(
         sort as VgerPostSortTypeByMode["lemmyv0"],
       );
@@ -451,6 +499,13 @@ function convertCommentSortToParams(
 ): CommentSortType {
   switch (mode) {
     case "lemmyv0":
+      if (
+        sort === "Best" ||
+        sort === "Q&A" ||
+        sort === "Live" ||
+        sort === "Random"
+      )
+        return redditSortParams(sort);
       return { sort, mode: "lemmyv0" };
     case "lemmyv1":
       return convertCommentSortToLemmyV1Params(
@@ -491,7 +546,9 @@ function convertPostSortToParams(
         sort as VgerPostSortTypeByMode["lemmyv0"],
       );
     case "lemmyv1":
-      return convertPostSortToLemmyV1Params(sort);
+      return convertPostSortToLemmyV1Params(
+        sort as VgerPostSortTypeByMode["lemmyv1"],
+      );
     case "piefed": {
       return convertPostSortToPiefedParams(
         sort as VgerPostSortTypeByMode["piefed"],
@@ -500,31 +557,28 @@ function convertPostSortToParams(
   }
 }
 
+// Keep the required Threadiverse sort field for callers using BaseClient.
+// RedditClient reads the more specific parameters when present.
+function redditSortParams(redditSort: RedditSortParams["redditSort"]) {
+  return { mode: "lemmyv0", sort: "Hot", redditSort } as const;
+}
+
 function convertPostSortToLemmyV0Params(
   sort: VgerPostSortTypeByMode["lemmyv0"],
-): PostSortTypeByMode["lemmyv0"] {
-  switch (sort) {
-    case "Active":
-    case "Hot":
-    case "New":
-    case "MostComments":
-    case "NewComments":
-    case "Scaled":
-    case "TopAll":
-    case "TopDay":
-    case "TopWeek":
-    case "TopMonth":
-    case "TopYear":
-    case "TopHour":
-    case "TopSixHour":
-    case "TopTwelveHour":
-    case "TopThreeMonths":
-    case "TopSixMonths":
-    case "TopNineMonths":
-      return { sort, mode: "lemmyv0" };
-    case "ControversialAll":
-      return { sort: "Controversial", mode: "lemmyv0" };
+): PostSortTypeByMode["lemmyv0"] & RedditSortParams {
+  if (isControversialSort(sort)) {
+    const duration = controversialSortToDuration(sort);
+    return {
+      mode: "lemmyv0",
+      sort: "Controversial",
+      redditTime:
+        duration === "All"
+          ? undefined
+          : (duration.toLowerCase() as RedditSortParams["redditTime"]),
+    };
   }
+  if (sort === "Best") return redditSortParams(sort);
+  return { mode: "lemmyv0", sort: sort === "Rising" ? "Scaled" : sort };
 }
 
 function convertPostSortToLemmyV1Params(
@@ -605,16 +659,4 @@ function convertControversialToLemmyV1Params(sort: VgerControversialSort): {
       controversialSortToDuration(sort),
     ),
   };
-}
-
-export function isTimeBoundedSort(sort: AnyVgerSort) {
-  if (isControversialSort(sort)) {
-    return (
-      convertDurationToSeconds(controversialSortToDuration(sort)) !== undefined
-    );
-  }
-
-  if (isTopSort(sort)) {
-    return convertDurationToSeconds(topSortToDuration(sort)) !== undefined;
-  }
 }

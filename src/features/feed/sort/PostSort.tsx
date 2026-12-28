@@ -1,18 +1,20 @@
 import buildSort, { FlattenSortOptions } from "#/routes/pages/shared/Sort";
 
 import { CONTROVERSIAL_SORTS } from "./controversialSorts";
-import { LEMMY_TOP_SORTS, PIEFED_TOP_SORTS } from "./topSorts";
+import {
+  LEMMY_TOP_SORTS,
+  PIEFED_TOP_SORTS,
+  REDDIT_TOP_SORTS,
+} from "./topSorts";
 
 export const POST_SORT_BY_MODE = {
   lemmyv0: [
-    "Active",
+    "Best",
     "Hot",
-    LEMMY_TOP_SORTS,
     "New",
-    "ControversialAll",
-    "Scaled",
-    "MostComments",
-    "NewComments",
+    "Rising",
+    REDDIT_TOP_SORTS,
+    CONTROVERSIAL_SORTS,
   ],
   lemmyv1: [
     "Active",

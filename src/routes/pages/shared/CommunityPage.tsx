@@ -217,7 +217,11 @@ function CommunityPageContent({ community, actor }: CommunityPageParams) {
                             community={communityView}
                             communityHandle={community}
                           />
-                          <PostSort sort={sort} setSort={setSort} />
+                          <PostSort
+                            exclude={["Best"]}
+                            sort={sort}
+                            setSort={setSort}
+                          />
                           <MoreActions community={communityView} />
                         </IonButtons>
                       </TitleSearch>

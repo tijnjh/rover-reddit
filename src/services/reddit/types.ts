@@ -36,6 +36,7 @@ export interface RedditLink {
   num_comments: number;
   over_18: boolean;
   spoiler: boolean;
+  suggested_sort?: string | null;
   locked: boolean;
   stickied: boolean;
   hidden: boolean;

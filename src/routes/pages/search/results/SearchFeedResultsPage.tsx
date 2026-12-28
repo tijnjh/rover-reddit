@@ -87,7 +87,7 @@ export default function SearchFeedResultsPage({
           <IonTitle>“{search}”</IonTitle>
 
           <IonButtons slot="end">
-            <SearchSort sort={sort} setSort={setSort} />
+            <SearchSort exclude={["Activity"]} sort={sort} setSort={setSort} />
           </IonButtons>
         </IonToolbar>
       </AppHeader>

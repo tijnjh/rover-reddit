@@ -11,6 +11,7 @@ import {
 
 import { rememberEmbeddedMedia } from "./embeddedMedia";
 import { remember, toNumericId } from "./ids";
+import { suggestedSort } from "./sorts";
 import {
   RedditComment,
   RedditLink,
@@ -209,6 +210,7 @@ export function post(link: RedditLink): Post {
   return {
     id,
     name: link.title,
+    suggestedSort: suggestedSort(link.suggested_sort),
     body: body || undefined,
     ...urls,
     ap_id: `${WEB}${link.permalink}`,

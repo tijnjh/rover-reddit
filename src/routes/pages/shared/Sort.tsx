@@ -13,6 +13,10 @@ import {
   hourglassOutline,
   peopleCircleOutline,
   personCircleOutline,
+  radioOutline,
+  rocketOutline,
+  searchOutline,
+  shuffleOutline,
   skullOutline,
   timeOutline,
   trendingUpOutline,
@@ -22,9 +26,9 @@ import { ThreadiverseMode } from "threadiverse";
 
 import { VgerCommentSortType } from "#/features/comment/CommentSort";
 import { isControversialSort } from "#/features/feed/sort/controversialSorts";
+import { isTimeBoundedSort } from "#/features/feed/sort/isTimeBoundedSort";
 import { VgerPostSortType } from "#/features/feed/sort/PostSort";
 import { VgerSearchSortType } from "#/features/feed/sort/SearchSort";
-import { isTimeBoundedSort } from "#/features/feed/sort/useFeedSort";
 import {
   alphabeticalAsc,
   alphabeticalDesc,
@@ -66,6 +70,7 @@ interface SelectableSortOption<S> extends ActionSheetButton {
 
 interface UseSortOptions {
   title?: string;
+  exclude?: readonly AnyVgerSort[];
 }
 
 export default function buildSort<S extends AnyVgerSort>(
@@ -88,18 +93,22 @@ export default function buildSort<S extends AnyVgerSort>(
   interface SortProps<S> {
     sort: S | null | undefined;
     setSort: (sort: S) => void;
+    exclude?: readonly S[];
   }
 
-  function Sort({ sort, setSort }: SortProps<S>) {
+  function Sort({ sort, setSort, exclude }: SortProps<S>) {
     const getAppScrollable = useGetAppScrollable();
 
     // Proactively assume for render until site software is resolved
     const sortOptions = useSortOptions(OPTIMISTIC_MODE);
 
-    const present = useSelectSort((newValue) => {
-      setSort(newValue);
-      scrollUpIfNeeded(getAppScrollable(), 0, "auto");
-    });
+    const present = useSelectSort(
+      (newValue) => {
+        setSort(newValue);
+        scrollUpIfNeeded(getAppScrollable(), 0, "auto");
+      },
+      { exclude },
+    );
 
     if (!sort) return;
 
@@ -119,7 +128,10 @@ export default function buildSort<S extends AnyVgerSort>(
     const [presentInitialSortActionSheet] = useIonActionSheet();
     const [presentTopSortActionSheet] = useIonActionSheet();
 
-    const sortOptions = useSortOptions();
+    const sortOptions = useSortOptions().filter(
+      (option) =>
+        !("value" in option && options?.exclude?.includes(option.value)),
+    );
 
     function present(sort: S) {
       function presentSub(rootSort: ChildrenSortOption<S>) {
@@ -235,6 +247,18 @@ function hydrateSortOption(
 
 export function getSortIcon(sort: AnyVgerSort): string {
   switch (sort) {
+    case "Best":
+      return rocketOutline;
+    case "Relevance":
+      return searchOutline;
+    case "Live":
+      return radioOutline;
+    case "Random":
+      return shuffleOutline;
+    case "Q&A":
+      return helpCircleOutline;
+    case "Popular":
+    case "Activity":
     case "Hot":
       return flameOutline;
     case "Active":
@@ -280,6 +304,7 @@ export function getSortIcon(sort: AnyVgerSort): string {
       return hourglassOutline;
     case "Controversial":
       return skullOutline;
+    case "Rising":
     case "Scaled":
       return trendingUpOutline;
     case "TopNineMonths":
@@ -307,6 +332,8 @@ export function formatSortLabel(
   if (!sort) return;
 
   switch (sort) {
+    case "Q&A":
+      return sort;
     case "TopHour":
     case "ControversialHour":
       return "Hour";

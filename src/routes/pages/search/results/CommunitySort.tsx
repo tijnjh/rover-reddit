@@ -1,8 +1,7 @@
-import { POST_SORT_BY_MODE } from "#/features/feed/sort/PostSort";
 import buildSort, { FlattenSortOptions } from "#/routes/pages/shared/Sort";
 
 export const COMMUNITY_SORT_BY_MODE = {
-  lemmyv0: POST_SORT_BY_MODE["lemmyv0"],
+  lemmyv0: ["Popular", "New"],
   lemmyv1: [
     {
       label: "Active",

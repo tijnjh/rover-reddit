@@ -139,7 +139,11 @@ export default function SpecialFeedPage({ type }: SpecialFeedProps) {
                   <TitleSearch name={listingTypeTitle(type)}>
                     <IonButtons slot="end">
                       {type === "moderator_view" && <ModActions type={type} />}
-                      <PostSort sort={sort} setSort={setSort} />
+                      <PostSort
+                        exclude={type === "subscribed" ? [] : ["Best"]}
+                        sort={sort}
+                        setSort={setSort}
+                      />
                       <SpecialFeedMoreActions type={type} />
                     </IonButtons>
                   </TitleSearch>

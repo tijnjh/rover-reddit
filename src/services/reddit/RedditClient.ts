@@ -35,6 +35,7 @@ import {
 import { createHttp, Http, Params } from "./http";
 import { recall, remember, toId36, toNumericId } from "./ids";
 import { parseRedditLink } from "./links";
+import { commentSort, postSort, RedditSortParams, searchSort } from "./sorts";
 import {
   CommentThing,
   Listing,
@@ -76,11 +77,11 @@ const supported: ProviderCapabilities = Object.freeze({
   getCaptcha: false,
   getFederatedInstances: false,
   getModlog: false,
+  register: false,
+  resolveCommentReport: false,
   listCommentReports: false,
   listPostReports: false,
   listReports: false,
-  register: false,
-  resolveCommentReport: false,
   resolvePostReport: false,
   saveUserSettings: false,
   uploadImage: false,
@@ -93,52 +94,6 @@ const after = (cursor: PageCursor | undefined) =>
   typeof cursor === "string" ? cursor : undefined;
 
 const nextPage = (listing: Listing<unknown>) => listing.data.after ?? undefined;
-
-function postSort(sort: string | undefined): [string, string | undefined] {
-  switch (sort) {
-    case "New":
-      return ["new", undefined];
-    case "Controversial":
-      return ["controversial", "all"];
-    case "Scaled":
-      return ["rising", undefined];
-    case "TopHour":
-      return ["top", "hour"];
-    case "TopSixHour":
-    case "TopTwelveHour":
-    case "TopDay":
-      return ["top", "day"];
-    case "TopWeek":
-      return ["top", "week"];
-    case "TopMonth":
-      return ["top", "month"];
-    case "TopThreeMonths":
-    case "TopSixMonths":
-    case "TopNineMonths":
-    case "TopYear":
-      return ["top", "year"];
-    case "TopAll":
-    case "MostComments":
-      return ["top", "all"];
-    default:
-      return ["hot", undefined];
-  }
-}
-
-function commentSort(sort: string | undefined) {
-  switch (sort) {
-    case "Top":
-      return "top";
-    case "New":
-      return "new";
-    case "Old":
-      return "old";
-    case "Controversial":
-      return "controversial";
-    default:
-      return "confidence";
-  }
-}
 
 export default class RedditClient extends BaseClient {
   private http: Http;
@@ -241,6 +196,7 @@ export default class RedditClient extends BaseClient {
 
   register = unsupported;
   getCaptcha = unsupported;
+
   saveUserSettings = unsupported;
 
   async getSite(): Promise<GetSiteResponse> {
@@ -363,15 +319,20 @@ export default class RedditClient extends BaseClient {
     return name ? `/r/${name}` : this.feedPrefix(payload.type_);
   }
 
-  async getPosts(payload: GetPosts & { multireddit?: MultiredditId }) {
-    const [sort, t] = postSort(payload.sort as string | undefined);
+  async getPosts(
+    payload: GetPosts & RedditSortParams & { multireddit?: MultiredditId },
+  ) {
+    const [sort, t] = postSort(
+      payload.redditSort ?? payload.sort,
+      payload.redditTime,
+    );
     const { multireddit } = payload;
     const prefix = multireddit
       ? `/user/${multireddit.owner}/m/${multireddit.name}`
       : this.postsPrefix(payload);
 
     const listing = await this.http.get<Listing<LinkThing>>(
-      `${prefix}/${sort}`,
+      `${prefix}/${sort === "best" && prefix ? "hot" : sort}`,
       {
         t,
         limit: limitOf(payload.limit),
@@ -472,13 +433,14 @@ export default class RedditClient extends BaseClient {
     };
   }
 
-  // Reddit keeps no read state for posts
-  async markPostAsRead() {}
+  async markPostAsRead() {
+    // Reddit keeps no read state for posts
+  }
 
   // MARK: Comments
 
-  async getComments(payload: GetComments) {
-    const sort = commentSort(payload.sort as string | undefined);
+  async getComments(payload: GetComments & RedditSortParams) {
+    const sort = commentSort(payload.redditSort ?? payload.sort);
     const data: CommentView[] = [];
 
     // Following pages of a thread
@@ -574,13 +536,15 @@ export default class RedditClient extends BaseClient {
   }
 
   async editComment(payload: { comment_id: number; content?: string }) {
+    const text = payload.content ?? "";
+    const thing_id = `t1_${this.commentId36(payload.comment_id)}`;
     await this.act("/api/editusertext", {
       api_type: "json",
-      thing_id: `t1_${this.commentId36(payload.comment_id)}`,
-      text: payload.content ?? "",
+      thing_id,
+      text,
     });
     const view = await this.fetchComment(payload.comment_id);
-    view.comment.content = convertMarkdown(payload.content ?? "");
+    view.comment.content = convertMarkdown(text);
     return { comment_view: view };
   }
 
@@ -641,7 +605,9 @@ export default class RedditClient extends BaseClient {
     const path =
       payload.type_ === "subscribed" && this.username
         ? "/subreddits/mine/subscriber"
-        : "/subreddits/popular";
+        : payload.sort === "New"
+          ? "/subreddits/new"
+          : "/subreddits/popular";
     const listing = await this.http.get<Listing<SubThing>>(path, {
       limit: limitOf(payload.limit),
       after: after(payload.page_cursor),
@@ -726,7 +692,7 @@ export default class RedditClient extends BaseClient {
     };
   }
 
-  async listPersonContent(payload: ListPersonContent) {
+  async listPersonContent(payload: ListPersonContent & RedditSortParams) {
     const name =
       ("username" in payload && payload.username?.split("@")[0]) ||
       this.userName(payload.person_id!);
@@ -736,7 +702,7 @@ export default class RedditClient extends BaseClient {
         : payload.type === "comments"
           ? "comments"
           : "overview";
-    const [sort, t] = postSort((payload.sort as string | undefined) ?? "New");
+    const [sort, t] = postSort(payload.sort ?? "New", payload.redditTime);
 
     return this.userContent(`/user/${name}/${where}`, {
       sort,
@@ -768,7 +734,7 @@ export default class RedditClient extends BaseClient {
 
   // MARK: Search
 
-  async search(payload: Search) {
+  async search(payload: Search & RedditSortParams) {
     const q = payload.search_term;
     const params = {
       q,
@@ -781,7 +747,10 @@ export default class RedditClient extends BaseClient {
       case "communities": {
         const listing = await this.http.get<Listing<SubThing>>(
           "/subreddits/search",
-          params,
+          {
+            ...params,
+            sort: payload.redditSort === "Activity" ? "activity" : "relevance",
+          },
         );
         return {
           data: listing.data.children.map((c) => communityView(c.data)),
@@ -809,15 +778,18 @@ export default class RedditClient extends BaseClient {
           (payload.community_id
             ? this.subredditName(payload.community_id)
             : undefined);
-        const [sort, t] = postSort((payload as { sort?: string }).sort);
+        const [sort, t] = searchSort(
+          payload.redditSort ?? ("sort" in payload ? payload.sort : undefined),
+        );
         const listing = await this.http.get<Listing<LinkThing>>(
           name ? `/r/${name}/search` : "/search",
           {
             ...params,
             restrict_sr: name ? "on" : undefined,
-            sort: sort === "rising" || sort === "hot" ? "relevance" : sort,
+            sort,
             t,
             type: "link",
+            sr_detail: true,
           },
         );
         return {
@@ -1092,10 +1064,10 @@ export default class RedditClient extends BaseClient {
   banFromCommunity = unsupported;
   featurePost = unsupported;
   getModlog = unsupported;
+  resolveCommentReport = unsupported;
   listCommentReports = unsupported;
   listPostReports = unsupported;
   listReports = unsupported;
-  resolveCommentReport = unsupported;
   resolvePostReport = unsupported;
   uploadImage = unsupported;
   deleteImage = unsupported;

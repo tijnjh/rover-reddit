@@ -278,7 +278,7 @@ const baseState: SettingsState = {
       showCommentImages: true,
       showJumpButton: false,
       sort: {
-        lemmyv0: "Hot",
+        lemmyv0: "Best",
         lemmyv1: "Hot",
         piefed: "Hot",
       },
@@ -288,7 +288,7 @@ const baseState: SettingsState = {
     communities: {
       rememberCommunitySort: false,
       sort: {
-        lemmyv0: "TopAll",
+        lemmyv0: "Popular",
         lemmyv1: "ActiveSixMonths",
         piefed: "Top",
       },
@@ -320,7 +320,7 @@ const baseState: SettingsState = {
       showHiddenInCommunities: false,
       showHideReadButton: false,
       sort: {
-        lemmyv0: "Active",
+        lemmyv0: "Hot",
         lemmyv1: "Active",
         piefed: "Hot",
       },
@@ -334,7 +334,7 @@ const baseState: SettingsState = {
     search: {
       rememberCommunitySort: false,
       sort: {
-        lemmyv0: "TopAll",
+        lemmyv0: "Relevance",
         lemmyv1: "New",
         piefed: "Active",
       },

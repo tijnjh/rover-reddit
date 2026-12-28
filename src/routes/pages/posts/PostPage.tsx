@@ -66,12 +66,20 @@ export function PostPageContent({
   const connectedInstance = useAppSelector(
     (state) => state.auth.connectedInstance,
   );
-  const [sort, setSort] = useFeedSort("comments", {
-    remoteCommunityHandle: getRemoteHandleFromHandle(
-      community,
-      connectedInstance,
-    ),
-  });
+  const [sort, setSort] = useFeedSort(
+    "comments",
+    {
+      remoteCommunityHandle: getRemoteHandleFromHandle(
+        community,
+        connectedInstance,
+      ),
+    },
+    !post
+      ? null
+      : typeof post === "object"
+        ? post.post.suggestedSort
+        : undefined,
+  );
   const postDeletedById = useAppSelector((state) => state.post.postDeletedById);
 
   const postIfFound = typeof post === "object" ? post : undefined;

@@ -15,6 +15,11 @@ const TOP = {
   icon: barChartOutline,
 } as const;
 
+export const REDDIT_TOP_SORTS = {
+  ...TOP,
+  children: ["TopHour", "TopDay", "TopWeek", "TopMonth", "TopYear", "TopAll"],
+} as const;
+
 export const LEMMY_TOP_SORTS = {
   ...TOP,
   children: TOP_DURATION_SORTS,

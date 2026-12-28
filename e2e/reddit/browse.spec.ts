@@ -11,6 +11,47 @@ test("opens a post and collapses and expands replies", async ({ page }) => {
   await expect(reply).toBeVisible();
 });
 
+test("uses Reddit's Home, rising and time-limited controversial orders", async ({
+  page,
+}) => {
+  await page.goto("/posts/reddit.com/home");
+  await expect(page.getByText("Observing the night sky")).toBeVisible();
+  for (const [label, path] of [
+    ["Best", "/best"],
+    ["Rising", "/rising"],
+    ["Controversial", "/controversial?t=week"],
+  ] as const) {
+    await page.getByRole("button", { name: "Change sort" }).click();
+    const requested = page.waitForRequest((request) =>
+      request.url().includes("/_reddit/api" + path),
+    );
+    await page.getByRole("button", { name: label, exact: true }).click();
+    if (label === "Controversial")
+      await page.getByRole("button", { name: "Week", exact: true }).click();
+    await requested;
+  }
+});
+
+test("respects a suggested Q&A sort and lets readers override it", async ({
+  page,
+  reddit,
+}) => {
+  reddit.posts[0]!.data.suggested_sort = "qa";
+  const comments = (sort: string) =>
+    page.waitForRequest(
+      (request) =>
+        request.url().includes("/comments/abc123?") &&
+        new URL(request.url()).searchParams.get("sort") === sort,
+    );
+  const initial = comments("qa");
+  await page.goto("/posts/reddit.com/c/Astronomy/comments/623698779");
+  await initial;
+  await page.getByRole("button", { name: "Change sort" }).click();
+  const next = comments("top");
+  await page.getByRole("button", { name: "Top", exact: true }).click();
+  await next;
+});
+
 test("recognizes subreddit and profile mentions and preserves external URLs", async ({
   page,
   reddit,

@@ -53,7 +53,11 @@ export default function ProfileFeedCommentsPage() {
       fetchFn={fetchFn}
       sortComponent={
         mode !== "lemmyv1" && (
-          <CommentSort sort={effectiveSort} setSort={setSort} />
+          <CommentSort
+            exclude={["Best", "Live", "Q&A", "Random", "Old"]}
+            sort={effectiveSort}
+            setSort={setSort}
+          />
         )
       }
     />

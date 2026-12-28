@@ -99,7 +99,11 @@ function MultiredditPageContent({ owner, multi }: MultiredditPageParams) {
                   <DocumentTitle>{title}</DocumentTitle>
                   <TitleSearch name={title}>
                     <IonButtons slot="end">
-                      <PostSort sort={sort} setSort={setSort} />
+                      <PostSort
+                        exclude={["Best"]}
+                        sort={sort}
+                        setSort={setSort}
+                      />
                       <SpecialFeedMoreActions
                         shareUrl={`https://www.reddit.com/user/${owner}/m/${multi}`}
                       />

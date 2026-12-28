@@ -1,20 +1,11 @@
 import { IonBackButton, IonButtons, IonTitle, IonToolbar } from "@ionic/react";
-import { compact } from "es-toolkit";
 import { useState } from "react";
-import {
-  CommunityView,
-  ListingType,
-  NotFoundError,
-  ThreadiverseClient,
-} from "threadiverse";
+import { CommunityView } from "threadiverse";
 
 import CommunityFeed from "#/features/feed/CommunityFeed";
 import { AbortLoadError, FetchFn } from "#/features/feed/Feed";
-import ListingTypeFilter from "#/features/feed/ListingType";
-import { SearchSort } from "#/features/feed/sort/SearchSort";
-import useFeedSort, {
-  useFeedSortParams,
-} from "#/features/feed/sort/useFeedSort";
+import { SubredditSearchSort } from "#/features/feed/sort/SearchSort";
+import { useFeedSortParams } from "#/features/feed/sort/useFeedSort";
 import AppHeader from "#/features/shared/AppHeader";
 import { AppPage } from "#/helpers/AppPage";
 import { useBuildGeneralBrowseLink } from "#/helpers/routes";
@@ -31,32 +22,17 @@ export default function CommunitiesResultsPage({
 }: CommunitiesResultsPageProps) {
   const buildGeneralBrowseLink = useBuildGeneralBrowseLink();
   const client = useClient();
-  const [sort, setSort] = useFeedSort(
-    "search",
-    { internal: search ? "CommunitiesSearch" : "CommunitiesExplore" },
-    {
-      lemmyv0: "TopAll",
-      lemmyv1: "New",
-      piefed: "Active",
-    },
-  );
+  const [sort, setSort] = useState<"Relevance" | "Activity">("Relevance");
   const sortParams = useFeedSortParams("search", sort);
-  const [listingType, setListingType] = useState<ListingType>("all");
 
   const fetchFn: FetchFn<CommunityView> = async (page_cursor, ...rest) => {
     if (sortParams === undefined) throw new AbortLoadError();
-
-    if (!page_cursor && search?.includes("@")) {
-      const exactCommunity = await findExactCommunity(search, client);
-      return { data: compact([exactCommunity]) };
-    }
 
     const response = await client.search(
       {
         limit: LIMIT,
         search_term: search,
         type_: "communities",
-        listing_type: listingType,
         page_cursor,
         ...sortParams,
       },
@@ -83,11 +59,12 @@ export default function CommunitiesResultsPage({
           <IonTitle>{search ? <>“{search}”</> : "Subreddits"}</IonTitle>
 
           <IonButtons slot="end">
-            <ListingTypeFilter
-              listingType={listingType}
-              setListingType={setListingType}
+            <SubredditSearchSort
+              sort={sort}
+              setSort={(value) =>
+                setSort(value === "Activity" ? "Activity" : "Relevance")
+              }
             />
-            <SearchSort sort={sort} setSort={setSort} />
           </IonButtons>
         </IonToolbar>
       </AppHeader>
@@ -96,19 +73,4 @@ export default function CommunitiesResultsPage({
       </FeedContent>
     </AppPage>
   );
-}
-
-async function findExactCommunity(
-  name: string,
-  client: ThreadiverseClient,
-): Promise<CommunityView | undefined> {
-  const sanitizedName = name.startsWith("!") ? name.slice(1) : name;
-
-  try {
-    return (await client.getCommunity({ name: sanitizedName })).community_view;
-  } catch (error) {
-    if (error instanceof NotFoundError) return;
-
-    throw error;
-  }
 }
