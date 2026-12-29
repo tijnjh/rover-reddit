@@ -7,7 +7,6 @@ import {
 import AppHeader from "#/features/shared/AppHeader";
 import DocumentTitle from "#/features/shared/DocumentTitle";
 import AsyncProfile from "#/features/user/AsyncProfile";
-import ProfilePageActions from "#/features/user/ProfilePageActions";
 import UserPageActions from "#/features/user/UserPageActions";
 import { AppPage } from "#/helpers/AppPage";
 import { displayHandle } from "#/helpers/displayHandle";
@@ -40,13 +39,11 @@ function UserPageContent({ handle }: UserPageProps) {
           <DocumentTitle>{displayHandle(handle)}</DocumentTitle>
           <IonTitle>{displayHandle(handle)}</IonTitle>
 
-          <IonButtons slot="end">
-            {isSelf ? (
-              <ProfilePageActions />
-            ) : (
+          {!isSelf && (
+            <IonButtons slot="end">
               <UserPageActions handle={handle} />
-            )}
-          </IonButtons>
+            </IonButtons>
+          )}
         </IonToolbar>
       </AppHeader>
       <AsyncProfile handle={handle} />

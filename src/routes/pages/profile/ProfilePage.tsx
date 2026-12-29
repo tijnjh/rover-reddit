@@ -10,7 +10,6 @@ import { use } from "react";
 
 import {
   accountsListEmptySelector,
-  loggedInSelector,
   userHandleSelector,
 } from "#/features/auth/authSelectors";
 import { SharedDialogContext } from "#/features/auth/SharedDialogContext";
@@ -20,7 +19,6 @@ import { CenteredSpinner } from "#/features/shared/CenteredSpinner";
 import DocumentTitle from "#/features/shared/DocumentTitle";
 import LoggedOut from "#/features/user/LoggedOut";
 import Profile from "#/features/user/Profile";
-import ProfilePageActions from "#/features/user/ProfilePageActions";
 import { AppPage } from "#/helpers/AppPage";
 import { isIosTheme } from "#/helpers/device";
 import { displayHandle } from "#/helpers/displayHandle";
@@ -30,7 +28,6 @@ import { useAppDispatch, useAppSelector } from "#/store";
 export default function ProfilePage() {
   const accountsListEmpty = useAppSelector(accountsListEmptySelector);
   const handle = useAppSelector(userHandleSelector);
-  const loggedIn = useAppSelector(loggedInSelector);
   const dispatch = useAppDispatch();
 
   const { presentAccountSwitcher } = use(SharedDialogContext);
@@ -73,12 +70,6 @@ export default function ProfilePage() {
 
           <DocumentTitle>{title}</DocumentTitle>
           <IonTitle>{title}</IonTitle>
-
-          {loggedIn && (
-            <IonButtons slot="end">
-              <ProfilePageActions />
-            </IonButtons>
-          )}
         </IonToolbar>
       </AppHeader>
 

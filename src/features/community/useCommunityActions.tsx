@@ -187,10 +187,6 @@ export default function useCommunityActions(
     }
   };
 
-  const modlog = () => {
-    router.push(buildGeneralBrowseLink(`/c/${communityHandle}/log`));
-  };
-
   const sidebar = () => {
     router.push(buildGeneralBrowseLink(`/c/${communityHandle}/sidebar`));
   };
@@ -207,7 +203,6 @@ export default function useCommunityActions(
     subscribe,
     favorite,
     block,
-    modlog,
     sidebar,
     view,
     share,
