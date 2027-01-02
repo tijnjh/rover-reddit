@@ -181,3 +181,43 @@ test("a tall image is cropped in the feed and shown whole when tapped", async ({
   await expect(page.locator(".pswp")).toBeHidden();
   await expect(thumb).toBeVisible();
 });
+
+for (const over_18 of [false, true])
+  test(`a redgifs video ${over_18 ? "is blurred and " : ""}plays in the feed when tapped`, async ({
+    page,
+    reddit,
+  }) => {
+    const embeds: string[] = [];
+    await page.route("https://www.redgifs.com/**", (route) => {
+      embeds.push(route.request().url());
+      return route.fulfill({ contentType: "text/html", body: "player" });
+    });
+    reddit.posts = [
+      link({
+        is_self: false,
+        over_18,
+        url: "https://www.redgifs.com/watch/HappyOtter",
+        selftext: "",
+        post_hint: "rich:video",
+        preview: {
+          images: [{ source: { url: cover, width: 640, height: 420 } }],
+        },
+      }),
+    ];
+    await page.goto("/posts/reddit.com/home");
+    const play = page.getByRole("button", { name: "Play redgifs video" });
+    await expect(play.locator("img")).toHaveAttribute("src", cover);
+    await expect(page.locator(".blur-overlay-container")).toHaveCount(
+      over_18 ? 1 : 0,
+    );
+    expect(embeds).toEqual([]);
+
+    await play.click();
+    await expect(
+      page
+        .frameLocator("iframe[src='https://www.redgifs.com/ifr/happyotter']")
+        .getByText("player"),
+    ).toBeVisible();
+    await expect(page.locator(".blur-overlay-container")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/home$/);
+  });

@@ -5,6 +5,7 @@ import { PostView } from "threadiverse";
 
 import { useAutohidePostIfNeeded } from "#/features/feed/PageTypeContext";
 import CachedImg from "#/features/media/CachedImg";
+import { isRedgifEmbed } from "#/features/media/external/redgifs/helpers";
 import AlbumBadge from "#/features/media/gallery/AlbumBadge";
 import InAppExternalLink from "#/features/shared/InAppExternalLink";
 import { cx } from "#/helpers/css";
@@ -44,7 +45,9 @@ export default function Thumbnail({ post }: ImgProps) {
   const dispatch = useAppDispatch();
   const autohidePostIfNeeded = useAutohidePostIfNeeded();
 
-  const postUrlIsMedia = usePostUrlIsMedia(post);
+  // The embed player doesn't fit a thumbnail, so keep those as links
+  const postUrlIsMedia =
+    usePostUrlIsMedia(post) && !isRedgifEmbed(post.post.url ?? "");
 
   const blurNsfw = useAppSelector(
     (state) => state.settings.appearance.posts.blurNsfw,

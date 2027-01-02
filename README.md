@@ -31,6 +31,7 @@ The web build reaches Reddit through a same-origin `/_reddit/` proxy, configured
 - Images in comments use endpoints that Reddit doesn't document. The button is gray in subreddits that don't allow them.
 - Vote counts are Reddit's fuzzed score; downvotes are estimated from the upvote ratio.
 - Video sound comes from Reddit's HLS stream (through hls.js outside Apple browsers). Saved videos are silent.
+- Redgifs videos play in the redgifs embed player, which loads when you tap it. Turn this off with "Embed External Media" in the appearance settings.
 - The `ios/`, `android/`, `src-tauri/` and store metadata folders are still Voyager's and have not been adapted.
 
 ## License

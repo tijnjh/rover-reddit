@@ -1,8 +1,12 @@
 import { ComponentProps } from "react";
 import { PostView } from "threadiverse";
 
-import { isRedgif } from "#/features/media/external/redgifs/helpers";
+import {
+  isRedgif,
+  isRedgifEmbed,
+} from "#/features/media/external/redgifs/helpers";
 import LargeFeedRedgifMedia from "#/features/media/external/redgifs/LargeFeedRedgifMedia";
+import RedgifEmbed from "#/features/media/external/redgifs/RedgifEmbed";
 import AlbumBadge from "#/features/media/gallery/AlbumBadge";
 import { buildMediaId } from "#/features/media/video/VideoPortalProvider";
 import { cx } from "#/helpers/css";
@@ -21,6 +25,17 @@ export default function LargeFeedPostMedia(
 
   if (props.post.post.url) {
     switch (true) {
+      case isRedgifEmbed(props.post.post.url):
+        return (
+          <RedgifEmbed
+            key={props.post.post.url}
+            post={props.post}
+            url={props.post.post.url}
+            blur={props.blur}
+            className={cx(styles.lightbox, props.className)}
+            style={props.style}
+          />
+        );
       case isRedgif(props.post.post.url):
         return (
           <LargeFeedRedgifMedia
