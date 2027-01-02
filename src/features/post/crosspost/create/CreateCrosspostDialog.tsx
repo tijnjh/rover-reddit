@@ -21,6 +21,7 @@ import { crosspostFailed, crosspostSuccess } from "#/helpers/toastMessages";
 import useAppToast from "#/helpers/useAppToast";
 import useClient from "#/helpers/useClient";
 import { useOptimizedIonRouter } from "#/helpers/useOptimizedIonRouter";
+import { getRedditReason } from "#/services/reddit/errors";
 import { useAppDispatch } from "#/store";
 
 import { receivedPosts } from "../../postSlice";
@@ -82,7 +83,10 @@ export default function CreateCrosspostDialog({
         community_id: community.community.id,
       });
     } catch (error) {
-      presentToast(crosspostFailed);
+      presentToast({
+        ...crosspostFailed,
+        message: getRedditReason(error) ?? crosspostFailed.message,
+      });
       throw error;
     } finally {
       setLoading(false);

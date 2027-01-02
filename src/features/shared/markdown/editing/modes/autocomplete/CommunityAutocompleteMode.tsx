@@ -1,6 +1,5 @@
 import { Community, CommunityView } from "threadiverse";
 
-import { getRemoteHandle } from "#/helpers/lemmy";
 import { getTopAllSearchSort } from "#/helpers/threadiverse";
 import useClient from "#/helpers/useClient";
 
@@ -22,7 +21,8 @@ export default function CommunityAutocomplete(props: AutocompleteModeProps) {
   }
 
   function buildMd(item: Community) {
-    return `[${props.prefix}${getRemoteHandle(item)}](${item.ap_id})`;
+    // Reddit links these itself
+    return `r/${item.name}`;
   }
 
   return (

@@ -23,8 +23,13 @@ export default function LinkFlairItem({
     let cancelled = false;
 
     (async () => {
-      const flairs = await client.getLinkFlairs(communityId);
-      if (!cancelled) setFlairs(flairs);
+      try {
+        const flairs = await client.getLinkFlairs(communityId);
+        if (!cancelled) setFlairs(flairs);
+      } catch (error) {
+        // Reddit says so when posting without flair isn't allowed
+        console.warn("Couldn't load flairs", error);
+      }
     })();
 
     return () => {

@@ -20,14 +20,15 @@ import useGetAppScrollable from "#/helpers/useGetAppScrollable";
 
 export const LISTING_TYPES = ["all", "subscribed", "moderator_view"] as const;
 
+const LABELS = {
+  all: "All Subreddits",
+  subscribed: "Subscriptions",
+  moderator_view: "Moderated",
+};
+
 const BUTTONS: ActionSheetButton<ListingType>[] = LISTING_TYPES.map(
   (listingType) => ({
-    text:
-      listingType === "all"
-        ? "All Subreddits"
-        : listingType === "subscribed"
-          ? "Subscriptions"
-          : "Moderated",
+    text: LABELS[listingType],
     data: listingType,
     icon: getListingTypeIcon(listingType),
   }),

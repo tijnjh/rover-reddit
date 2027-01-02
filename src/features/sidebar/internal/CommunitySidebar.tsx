@@ -1,8 +1,9 @@
-import { IonRefresher, IonRefresherContent } from "@ionic/react";
+import { IonBadge, IonRefresher, IonRefresherContent } from "@ionic/react";
 import { CommunityView } from "threadiverse";
 
 import { getCommunity } from "#/features/community/communitySlice";
 import { getHandle } from "#/helpers/lemmy";
+import { formatNumber } from "#/helpers/number";
 import { useAppDispatch, useAppSelector } from "#/store";
 
 import GenericSidebar from "./GenericSidebar";
@@ -40,7 +41,16 @@ export default function CommunitySidebar({ community }: CommunitySidebarProps) {
           "**No subreddit description available**"
         }
         people={mods?.map((m) => m.moderator) ?? []}
-        counts={community.community}
+        // Reddit doesn't tell the other counts
+        counts={undefined}
+        extraBadges={
+          <IonBadge>
+            {formatNumber(community.community.subscribers)}{" "}
+            {community.community.subscribers === 1
+              ? "subscriber"
+              : "subscribers"}
+          </IonBadge>
+        }
         banner={community.community.banner}
         name={`r/${getHandle(community.community)}`}
         id={community.community.ap_id}

@@ -10,6 +10,7 @@ describe("toRedditMarkdown", () => {
     "x^2 + y^2 = z^2",
     "Run `a ^b^ c` first",
     "plain **bold** ~~gone~~",
+    "The command is >!use `sudo ^C` here!< ok",
   ])("leaves %j unchanged after loading and saving it", (markdown) => {
     // ^word and ^(word) look the same on Reddit
     expect(toRedditMarkdown(convertMarkdown(markdown))).toBe(
@@ -33,5 +34,24 @@ describe("toRedditMarkdown", () => {
   it("leaves code blocks alone", () => {
     const code = "```\n::: spoiler x\ny\n:::\n```";
     expect(toRedditMarkdown(code)).toBe(code);
+  });
+});
+
+describe("convertMarkdown", () => {
+  it.each([
+    "`x^2` and `>!not hidden!<`",
+    "```\nx^2 >!y!<\n```",
+    "```\nnever closed x^2",
+  ])("leaves code alone in %j", (code) => {
+    expect(convertMarkdown(code)).toBe(code);
+  });
+
+  it("hides spoilers that have code in them, or backticks around", () => {
+    expect(convertMarkdown(">!a `b` c!<")).toContain(
+      "spoiler Spoiler\na `b` c\n",
+    );
+    expect(convertMarkdown("odd ``` here >!a!<")).toContain(
+      "spoiler Spoiler\na\n",
+    );
   });
 });

@@ -12,6 +12,7 @@ import { privateMessageSendFailed } from "#/helpers/toastMessages";
 import useAppToast from "#/helpers/useAppToast";
 import useClient from "#/helpers/useClient";
 import { useOptimizedIonRouter } from "#/helpers/useOptimizedIonRouter";
+import { getRedditReason } from "#/services/reddit/errors";
 import { useAppDispatch } from "#/store";
 
 import { receivedMessages } from "./inboxSlice";
@@ -50,7 +51,10 @@ export default function SendMessageBox({
         recipient_id: recipient.id,
       });
     } catch (error) {
-      presentToast(privateMessageSendFailed);
+      presentToast({
+        ...privateMessageSendFailed,
+        message: getRedditReason(error) ?? privateMessageSendFailed.message,
+      });
       setLoading(false);
       throw error;
     }

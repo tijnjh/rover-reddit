@@ -1,15 +1,11 @@
 import { IonButton, useIonActionSheet, useIonModal } from "@ionic/react";
-import { duplicateOutline, tabletPortraitOutline } from "ionicons/icons";
+import { duplicateOutline } from "ionicons/icons";
 
 import StarterPacksModal from "#/features/feed/empty/home/StarterPacksModal";
 import HeaderEllipsisIcon from "#/features/shared/HeaderEllipsisIcon";
 import { useAppPageRef } from "#/helpers/AppPage";
-import { useBuildGeneralBrowseLink } from "#/helpers/routes";
-import { useOptimizedIonRouter } from "#/helpers/useOptimizedIonRouter";
 
 export default function CommunitiesMoreActions() {
-  const router = useOptimizedIonRouter();
-  const buildGeneralBrowseLink = useBuildGeneralBrowseLink();
   const [presentActionSheet] = useIonActionSheet();
   const pageRef = useAppPageRef();
   const [presentStarterPacksModal, onDismissStarterPacks] = useIonModal(
@@ -23,13 +19,6 @@ export default function CommunitiesMoreActions() {
     presentActionSheet({
       cssClass: "left-align-buttons",
       buttons: [
-        {
-          text: "Instance Sidebar",
-          icon: tabletPortraitOutline,
-          handler: () => {
-            router.push(buildGeneralBrowseLink("/sidebar"));
-          },
-        },
         {
           text: "Starter Subreddit Packs",
           icon: duplicateOutline,

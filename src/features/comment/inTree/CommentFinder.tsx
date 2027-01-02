@@ -110,18 +110,20 @@ export default function CommentFinder({
     [post, tree, query, startIndex],
   );
   const current = Math.min(index, matches.length - 1);
-  const match = matches[current];
+  // Not the match itself: it's a new object whenever more comments load, which
+  // shouldn't scroll back to it
+  const { index: matchIndex, path: matchPath } = matches[current] ?? {};
 
   useEffect(() => {
     inputRef.current?.focus({ preventScroll: true });
   }, []);
 
   useEffect(() => {
-    if (!match) return;
-    const ids = match.path?.split(".").slice(1).map(Number);
+    if (matchIndex === undefined) return;
+    const ids = matchPath?.split(".").slice(1).map(Number);
     if (ids) dispatch(expandCommentPath(ids));
     const selector = ids ? `.comment-${ids.at(-1)}` : "[data-find-post]";
-    listRef.current?.scrollToIndex(match.index, { align: "start" });
+    listRef.current?.scrollToIndex(matchIndex, { align: "start" });
 
     // Virtual rows and collapsed branches mount on a subsequent frame.
     let frame: number,
@@ -146,7 +148,7 @@ export default function CommentFinder({
       cancelAnimationFrame(frame);
       cleanup?.();
     };
-  }, [match, query, dispatch, listRef, scrollRef]);
+  }, [matchIndex, matchPath, query, dispatch, listRef, scrollRef]);
 
   function move(delta: number) {
     if (matches.length)

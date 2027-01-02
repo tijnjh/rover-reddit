@@ -49,21 +49,25 @@ function CommentSubtree({
           baseDepth={baseDepth}
         />
       ))}
-      {showMissing && comment.comment_view.comment.continueThread ? (
+      {showMissing && comment.comment_view.comment.continueThread && (
         <ContinueThread
           depth={comment.absoluteDepth - baseDepth + 1}
           absoluteDepth={comment.absoluteDepth + 1}
           comment={comment}
         />
-      ) : showMissing && comment.missing && comment.missing > 0 ? (
-        <CommentExpander
-          key={`${comment.comment_view.comment.id}--expand`}
-          comment={comment.comment_view}
-          depth={comment.absoluteDepth - baseDepth}
-          absoluteDepth={comment.absoluteDepth}
-          missing={comment.missing}
-        />
-      ) : null}
+      )}
+      {showMissing &&
+        !comment.comment_view.comment.continueThread &&
+        !!comment.missing &&
+        comment.missing > 0 && (
+          <CommentExpander
+            key={`${comment.comment_view.comment.id}--expand`}
+            comment={comment.comment_view}
+            depth={comment.absoluteDepth - baseDepth}
+            absoluteDepth={comment.absoluteDepth}
+            missing={comment.missing}
+          />
+        )}
     </>
   );
 }

@@ -78,11 +78,10 @@ export function PostPageContent({
         connectedInstance,
       ),
     },
-    !post
-      ? null
-      : typeof post === "object"
-        ? post.post.suggestedSort
-        : undefined,
+    (() => {
+      if (!post) return null;
+      if (typeof post === "object") return post.post.suggestedSort;
+    })(),
   );
   const postDeletedById = useAppSelector((state) => state.post.postDeletedById);
 
@@ -142,6 +141,13 @@ export function PostPageContent({
     );
   }
 
+  function renderTitle() {
+    if (threadCommentId) return "Thread";
+    if (!postIfFound) return "Comments";
+
+    return <CommentTitle key={id} post={postIfFound} partial={!!commentPath} />;
+  }
+
   return (
     <AppPage className={className}>
       <AppHeader>
@@ -151,19 +157,7 @@ export function PostPageContent({
               defaultHref={buildGeneralBrowseLink(`/c/${community}`)}
             />
           </IonButtons>
-          <IonTitle>
-            {threadCommentId ? (
-              "Thread"
-            ) : postIfFound ? (
-              <CommentTitle
-                key={id}
-                post={postIfFound}
-                partial={!!commentPath}
-              />
-            ) : (
-              "Comments"
-            )}
-          </IonTitle>
+          <IonTitle>{renderTitle()}</IonTitle>
           <IonButtons slot="end">
             {postIfFound && <MoreModActions post={postIfFound} />}
             <CommentSort sort={sort} setSort={setSort} />

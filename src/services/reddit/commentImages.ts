@@ -1,3 +1,5 @@
+import { outsideCode } from "./code";
+
 /**
  * Images uploaded to a comment are written as `![img](<media id>)`, or
  * `![gif](<media id>)`. Unlike `![gif](giphy|<id>)`, Reddit only shows these
@@ -8,14 +10,6 @@ const UPLOAD = /!\[(?:img|gif)\]\((\w+)(?: "[^"\n]*")?\)/;
 /** Reddit gives the text of existing comments with a link on its own line */
 const HOSTED =
   /^https:\/\/(?:preview|i)\.redd\.it\/(?:[\w-]*-)?(\w+)\.(png|jpe?g|gif|webp)(?:\?\S*)?$/gim;
-
-const CODE = /(```[\s\S]*?(?:```|$)|`[^`\n]+`)/;
-
-const outsideCode = (markdown: string, replace: (text: string) => string) =>
-  markdown
-    .split(CODE)
-    .map((part, index) => (index % 2 ? part : replace(part)))
-    .join("");
 
 export function uploadMarkdown(mediaId: string, mimeType: string) {
   return `![${mimeType === "image/gif" ? "gif" : "img"}](${mediaId})`;
