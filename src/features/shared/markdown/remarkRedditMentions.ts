@@ -11,7 +11,7 @@ export default function remarkRedditMentions() {
       const parts: PhrasingContent[] = [];
       let start = 0;
       const mentions =
-        /(^|[^\w/])((?:\/)?(?:r\/\w+|u(?:ser)?\/[\w-]+))(?![\w/-])/gi;
+        /(^|[^\w/])((?:\/)?(?:r\/(?:u_[\w-]+|\w+)|u(?:ser)?\/[\w-]+))(?![\w-]|\/[\w-])/gi;
       for (const match of node.value.matchAll(mentions)) {
         const label = match[2]!;
         const offset = match.index + match[1]!.length;

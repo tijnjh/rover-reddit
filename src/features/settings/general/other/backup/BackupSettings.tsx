@@ -16,7 +16,7 @@ export default function BackupSettings() {
   function clear() {
     presentActionSheet({
       header: "Backup and Restore Settings",
-      subHeader: "Lemmy account settings and login sessions are not exported",
+      subHeader: "Reddit account settings and login sessions are not exported",
       buttons: [
         {
           text: "Backup",

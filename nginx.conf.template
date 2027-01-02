@@ -21,8 +21,14 @@ server {
         add_header Cache-Control no-cache;
     }
 
-    location /_reddit/auth/ {
-        proxy_pass https://www.reddit.com/;
+    # Never serve the app, or Reddit's own pages, from here
+    location /_reddit/ {
+        return 404;
+    }
+
+    location ~ ^/_reddit/auth/api/v1/(access_token|revoke_token)$ {
+        rewrite ^/_reddit/auth(/.*)$ $1 break;
+        proxy_pass https://www.reddit.com;
         proxy_ssl_server_name on;
         proxy_set_header Host www.reddit.com;
         proxy_set_header User-Agent "web:rover:v0.1.0 (self-hosted Reddit client)";
@@ -46,6 +52,9 @@ server {
 
     location /_reddit/api/ {
         proxy_pass https://oauth.reddit.com/;
+        # Such as for a subreddit that doesn't exist. Either kind of URL.
+        proxy_redirect default;
+        proxy_redirect / /_reddit/api/;
         proxy_ssl_server_name on;
         proxy_set_header Host oauth.reddit.com;
         proxy_set_header User-Agent "web:rover:v0.1.0 (self-hosted Reddit client)";

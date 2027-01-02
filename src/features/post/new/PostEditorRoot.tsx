@@ -34,6 +34,7 @@ import { isUrlImage, isValidUrl } from "#/helpers/url";
 import useAppToast from "#/helpers/useAppToast";
 import useClient from "#/helpers/useClient";
 import { useOptimizedIonRouter } from "#/helpers/useOptimizedIonRouter";
+import { getRedditReason } from "#/services/reddit/errors";
 import { LinkFlair } from "#/services/reddit/RedditClient";
 import { useAppDispatch } from "#/store";
 
@@ -252,7 +253,7 @@ export default function PostEditorRoot({
       }
     } catch (error) {
       presentToast({
-        message: "Problem submitting your post. Please try again.",
+        message: `Problem submitting your post. ${getRedditReason(error) ?? "Please try again."}`,
         color: "danger",
         fullscreen: true,
       });

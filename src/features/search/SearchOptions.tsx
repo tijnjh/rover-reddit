@@ -21,9 +21,24 @@ import {
   buildUserLinkFromHandle,
 } from "#/helpers/appLinkBuilder";
 import { useBuildGeneralBrowseLink } from "#/helpers/routes";
-import { parseRedditLink, subredditRoute } from "#/services/reddit/links";
+import {
+  parseRedditLink,
+  RedditLinkTarget,
+  subredditRoute,
+} from "#/services/reddit/links";
 
 import AutoResolvePostComment from "./AutoResolvePostComment";
+
+function describeTarget(target: RedditLinkTarget) {
+  switch (target.type) {
+    case "community":
+      return `r/${target.name}`;
+    case "user":
+      return `u/${target.name}`;
+    default:
+      return target.type;
+  }
+}
 
 export default function SearchOptions({ search }: { search: string }) {
   const buildLink = useBuildGeneralBrowseLink();
@@ -43,14 +58,7 @@ export default function SearchOptions({ search }: { search: string }) {
         {target && (
           <IonItem onClick={(e) => openRedditLink(search, e)} detail button>
             <IonIcon icon={arrowForward} color="primary" slot="start" />
-            <IonLabel>
-              Go to{" "}
-              {target.type === "community"
-                ? `r/${target.name}`
-                : target.type === "user"
-                  ? `u/${target.name}`
-                  : target.type}
-            </IonLabel>
+            <IonLabel>Go to {describeTarget(target)}</IonLabel>
           </IonItem>
         )}
         <IonItem routerLink={buildSearchPostsLink(search)}>

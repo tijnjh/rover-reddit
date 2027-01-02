@@ -18,6 +18,7 @@ import { getHandle } from "#/helpers/lemmy";
 import { messageSent, privateMessageSendFailed } from "#/helpers/toastMessages";
 import useAppToast from "#/helpers/useAppToast";
 import useClient from "#/helpers/useClient";
+import { getRedditReason } from "#/services/reddit/errors";
 import { useAppDispatch } from "#/store";
 
 import CommentEditorContent from "./CommentEditorContent";
@@ -73,7 +74,10 @@ export default function PrivateMessagePage({
         recipient_id: item.private_message.recipient.id,
       });
     } catch (error) {
-      presentToast(privateMessageSendFailed);
+      presentToast({
+        ...privateMessageSendFailed,
+        message: getRedditReason(error) ?? privateMessageSendFailed.message,
+      });
 
       throw error;
     } finally {

@@ -341,18 +341,11 @@ export function getProfileCommentSortParams(
   if (!validSort) return validSort;
 
   switch (mode) {
-    case "lemmyv0": {
+    case "lemmyv0":
       // Lemmy v0's getPersonDetails route uses its post-sort vocabulary.
-      return {
-        mode,
-        sort:
-          validSort === "Top"
-            ? "TopAll"
-            : validSort === "Controversial"
-              ? "Controversial"
-              : "New",
-      };
-    }
+      if (validSort === "Top") return { mode, sort: "TopAll" };
+      if (validSort === "Controversial") return { mode, sort: validSort };
+      return { mode, sort: "New" };
     case "lemmyv1":
       // Lemmy v1's person-content route has no sort parameter.
       return { mode };

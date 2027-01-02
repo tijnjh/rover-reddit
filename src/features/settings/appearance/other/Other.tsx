@@ -3,7 +3,6 @@ import { IonLabel, IonList } from "@ionic/react";
 import { ListHeader } from "#/features/settings/shared/formatting";
 
 import DisplayVotes from "./DisplayVotes";
-import ShowUserInstance from "./ShowUserInstance";
 
 export default function Other() {
   return (
@@ -13,7 +12,6 @@ export default function Other() {
       </ListHeader>
       <IonList inset>
         <DisplayVotes />
-        <ShowUserInstance />
       </IonList>
     </>
   );

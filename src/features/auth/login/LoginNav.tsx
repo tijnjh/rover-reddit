@@ -8,6 +8,7 @@ interface LoginNavProps {
   initialAccountHandle?: string;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export default function LoginNav(_props: LoginNavProps) {
   return <RedditLogin />;
 }

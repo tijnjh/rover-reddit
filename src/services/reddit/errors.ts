@@ -1,4 +1,4 @@
-import { ResponseError } from "threadiverse";
+import { NotFoundError, ResponseError } from "threadiverse";
 
 export class RedditError extends ResponseError {
   constructor(code: string, status?: number, reason?: string) {
@@ -7,6 +7,13 @@ export class RedditError extends ResponseError {
       MESSAGES[code] ??
       (reason ? `${reason} (${code})` : `Reddit error: ${code}`);
   }
+}
+
+/** Screens tell this apart from errors that are worth retrying */
+export function notFound(message: string) {
+  const error = new NotFoundError("not_found");
+  error.message = message;
+  return error;
 }
 
 /** What Reddit said is wrong, unlike network and server errors */
@@ -18,6 +25,7 @@ export function getRedditReason(error: unknown): string | undefined {
 const MESSAGES: Record<string, string> = {
   missing_client_id: "Add your Reddit client ID under Log in first.",
   invalid_client_id: "Reddit rejected the client ID.",
+  oauth_failed: "Reddit login failed. Please try again.",
   logged_out: "Your Reddit session expired. Please log in again.",
   state_mismatch: "Login could not be verified. Please try again.",
   image_processing:

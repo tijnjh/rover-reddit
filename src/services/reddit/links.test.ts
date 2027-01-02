@@ -16,18 +16,22 @@ describe("Reddit destinations", () => {
     });
   });
 
-  it.each(["u/a-b", "/user/a-b", "https://reddit.com/u/a-b/"])(
-    "recognizes %s",
-    (link) => {
-      expect(parseRedditLink(link)).toEqual({ type: "user", name: "a-b" });
-    },
-  );
+  it.each([
+    "u/a-b",
+    "/user/a-b",
+    "https://reddit.com/u/a-b/",
+    "https://www.reddit.com/r/u_a-b/",
+  ])("recognizes %s", (link) => {
+    expect(parseRedditLink(link)).toEqual({ type: "user", name: "a-b" });
+  });
 
   it.each([
     "redd.it/xyz",
     "/comments/xyz",
     "https://www.reddit.com/gallery/xyz",
     "/r/space/comments/xyz/hi/",
+    "/r/u_a-b/comments/xyz/hi/",
+    "/u/a-b/comments/xyz/hi/",
   ])("recognizes %s", (link) => {
     expect(parseRedditLink(link)).toEqual({ type: "post", postId: "xyz" });
   });

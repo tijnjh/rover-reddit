@@ -143,14 +143,17 @@ export function getAccessToken(
     } else {
       if (!session?.refreshToken) throw new RedditError("logged_out", 401);
 
-      next = toSession(
-        clientId,
-        await tokenRequest(clientId, {
-          grant_type: "refresh_token",
-          refresh_token: session.refreshToken,
-        }),
-        session.refreshToken,
-      );
+      const json = await tokenRequest(clientId, {
+        grant_type: "refresh_token",
+        refresh_token: session.refreshToken,
+      }).catch((error) => {
+        // Access was revoked, for example in Reddit's settings
+        if (error instanceof RedditError && error.status === 400)
+          throw new RedditError("logged_out", 401);
+        throw error;
+      });
+
+      next = toSession(clientId, json, session.refreshToken);
     }
 
     writeSession(key, next);

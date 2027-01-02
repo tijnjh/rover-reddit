@@ -138,5 +138,6 @@ function subreddit(label: string): Destination {
 
 function rank(label: string, needle: string) {
   const value = label.toLowerCase();
-  return value === needle ? 0 : value.startsWith(needle) ? 1 : 2;
+  if (value === needle) return 0;
+  return value.startsWith(needle) ? 1 : 2;
 }

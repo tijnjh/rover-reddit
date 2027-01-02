@@ -1,6 +1,5 @@
 import { Person, PersonView } from "threadiverse";
 
-import { getRemoteHandle } from "#/helpers/lemmy";
 import { getTopAllSearchSort } from "#/helpers/threadiverse";
 import useClient from "#/helpers/useClient";
 
@@ -22,7 +21,8 @@ export default function UsernameAutocompleteMode(props: AutocompleteModeProps) {
   }
 
   function buildMd(item: Person) {
-    return `[${props.prefix}${getRemoteHandle(item)}](${item.ap_id})`;
+    // Reddit only notifies people mentioned like this, not with a link
+    return `u/${item.name}`;
   }
 
   return (

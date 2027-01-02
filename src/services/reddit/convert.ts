@@ -9,6 +9,7 @@ import {
   PostView,
 } from "threadiverse";
 
+import { CODE, outsideCode } from "./code";
 import { embeddedMediaUrl, rememberEmbeddedMedia } from "./embeddedMedia";
 import { remember, toNumericId } from "./ids";
 import { suggestedSort } from "./sorts";
@@ -30,12 +31,26 @@ const iso = (seconds: number) => new Date(seconds * 1_000).toISOString();
 const clean = (url: string | undefined | null) =>
   url && /^https?:\/\//i.test(url) ? url.replaceAll("&amp;", "&") : undefined;
 
+/**
+ * Spoilers can have code in them, and code can have what looks like a spoiler.
+ * Whichever starts first wins.
+ */
+const REDDIT_SPOILER = new RegExp(`(${CODE.source})|>!\\s?(.+?)\\s?!<`, "gm");
+const LEMMY_SPOILER = new RegExp(
+  `(${CODE.source})|(\\n*)::: ?spoiler[^\\n]*\\n([\\s\\S]*?)\\n:::(\\n*)`,
+  "gm",
+);
+
 /** Reddit markdown differs from Lemmy's only in a few places */
 export function convertMarkdown(markdown: string): string {
-  return (
-    markdown
-      // spoilers: >!hidden!<
-      .replace(/>!\s?(.+?)\s?!</g, "\n::: spoiler Spoiler\n$1\n:::\n")
+  const withSpoilers = markdown.replace(
+    REDDIT_SPOILER,
+    (_, code?: string, hidden?: string) =>
+      code ?? `\n::: spoiler Spoiler\n${hidden}\n:::\n`,
+  );
+
+  return outsideCode(withSpoilers, (text) =>
+    text
       // superscript: ^(some words) and ^word
       .replace(
         /\^\(([^)\n]+)\)|(^|[^[\\^])\^([^\s^()]+)(?!\^)/g,
@@ -48,7 +63,7 @@ export function convertMarkdown(markdown: string): string {
         /\*Processing (img|gif) (\w+)(?:\.{3}|…)\*/g,
         (processing, type: string, id: string) =>
           embeddedMediaUrl(id) ? `![${type}](${id})` : processing,
-      )
+      ),
   );
 }
 
@@ -57,32 +72,23 @@ export function convertMarkdown(markdown: string): string {
  * editor's toolbar and existing comments both use Lemmy's syntax.
  */
 export function toRedditMarkdown(markdown: string): string {
-  return (
-    markdown
-      // Leave code alone
-      .split(/(```[\s\S]*?(?:```|$)|`[^`\n]+`)/)
-      .map((part, index) => (index % 2 ? part : syntaxToReddit(part)))
-      .join("")
-  );
-}
-
-function syntaxToReddit(markdown: string) {
   // convertMarkdown puts one newline on both sides of a spoiler
   const unwrap = (newlines: string) => (newlines.length > 1 ? newlines : "");
 
-  return (
-    markdown
-      .replace(
-        /(\n*)::: ?spoiler[^\n]*\n([\s\S]*?)\n:::(\n*)/g,
-        (_, before: string, hidden: string, after: string) =>
-          // Reddit's spoilers can't span paragraphs
-          `${unwrap(before)}${hidden
-            .split(/\n{2,}/)
-            .map((paragraph) => `>!${paragraph.trim()}!<`)
-            .join("\n\n")}${unwrap(after)}`,
-      )
-      // ^some words^, but not x^2 + y^2
-      .replace(/\^([^\s^()](?:[^^\n]*[^\s^])?)\^(?![\w(])/g, "^($1)")
+  const withSpoilers = markdown.replace(
+    LEMMY_SPOILER,
+    (_, code?: string, before = "", hidden = "", after = "") =>
+      code ??
+      // Reddit's spoilers can't span paragraphs
+      `${unwrap(before)}${hidden
+        .split(/\n{2,}/)
+        .map((paragraph: string) => `>!${paragraph.trim()}!<`)
+        .join("\n\n")}${unwrap(after)}`,
+  );
+
+  // ^some words^, but not x^2 + y^2
+  return outsideCode(withSpoilers, (text) =>
+    text.replace(/\^([^\s^()](?:[^^\n]*[^\s^])?)\^(?![\w(])/g, "^($1)"),
   );
 }
 
@@ -205,11 +211,12 @@ function flair(
   if (!label) return;
   if (!parts.length) parts.push({ text: label });
   const filled = background && /^#[a-f0-9]{6}$/i.test(background);
+  const textColor = color === "light" ? "#fff" : "#161616";
   return {
     text: label,
     parts,
     background: filled ? background : undefined,
-    color: filled ? (color === "light" ? "#fff" : "#161616") : undefined,
+    color: filled ? textColor : undefined,
   };
 }
 
@@ -340,8 +347,10 @@ export function post(link: RedditLink): Post {
   };
 }
 
-const myVote = (likes: boolean | null) =>
-  likes === null || likes === undefined ? undefined : likes ? 1 : -1;
+function myVote(likes: boolean | null | undefined) {
+  if (likes == null) return;
+  return likes ? 1 : -1;
+}
 
 export function postView(link: RedditLink): PostView {
   const converted = post(link);

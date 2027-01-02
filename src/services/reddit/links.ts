@@ -7,7 +7,7 @@ export type RedditLinkTarget =
 
 const redditHost = /^(?:(?:www|old|new|np|amp|m|i|sh|mobile)\.)?reddit\.com$/i;
 const postPath =
-  /^\/(?:r\/\w+\/|user\/[\w-]+\/)?comments\/([a-z0-9]+)(?:\/[^/]+(?:\/([a-z0-9]+))?)?\/?$/i;
+  /^\/(?:r\/(?:u_[\w-]+|\w+)\/|u(?:ser)?\/[\w-]+\/)?comments\/([a-z0-9]+)(?:\/[^/]+(?:\/([a-z0-9]+))?)?\/?$/i;
 
 export function parseRedditLink(input: string): RedditLinkTarget | undefined {
   let link = input.trim();
@@ -37,10 +37,11 @@ export function parseRedditLink(input: string): RedditLinkTarget | undefined {
     return;
   }
   if (!redditHost.test(url.hostname)) return;
+  // Posts on someone's profile are in a subreddit named after them
+  const user = url.pathname.match(/^\/(?:user\/|u\/|r\/u_)([\w-]+)\/?$/i)?.[1];
+  if (user) return { type: "user", name: user };
   const subreddit = url.pathname.match(/^\/r\/(\w+)\/?$/i)?.[1];
   if (subreddit) return { type: "community", name: subreddit };
-  const user = url.pathname.match(/^\/(?:user|u)\/([\w-]+)\/?$/i)?.[1];
-  if (user) return { type: "user", name: user };
   const gallery = url.pathname.match(/^\/gallery\/([a-z0-9]+)\/?$/i)?.[1];
   if (gallery) return { type: "post", postId: gallery };
 

@@ -1,3 +1,4 @@
+import { NotFoundError } from "threadiverse";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getVoteErrorMessage } from "#/helpers/errorMessages";
@@ -352,6 +353,39 @@ describe("RedditClient", () => {
 
     expect(getVoteErrorMessage(error)).toBe(
       "Problem voting: this thread is archived (http_403)",
+    );
+  });
+
+  it("tells a missing post and subreddit from a failed request", async () => {
+    fetchMock.mockImplementation(async () => Response.json(listing([])));
+
+    await expect(client().getPost({ id: 1 })).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
+    await expect(
+      client().getCommunity({ name: "nope" }),
+    ).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it("asks to log in again once access was revoked", async () => {
+    const reddit = client();
+    localStorage.setItem(
+      "rover-reddit-sessions",
+      JSON.stringify({
+        alice: {
+          clientId: "client",
+          accessToken: "old",
+          expiresAt: 0,
+          refreshToken: "revoked",
+        },
+      }),
+    );
+    fetchMock.mockImplementation(async () =>
+      Response.json({ error: 400 }, { status: 400 }),
+    );
+
+    await expect(reddit.getPost({ id: 1 })).rejects.toThrow(
+      "Please log in again",
     );
   });
 

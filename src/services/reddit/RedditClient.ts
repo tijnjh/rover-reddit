@@ -45,7 +45,7 @@ import {
   postView,
   toRedditMarkdown,
 } from "./convert";
-import { RedditError } from "./errors";
+import { notFound, RedditError } from "./errors";
 import { getFilters, toggleFiltered, updateFilters } from "./filters";
 import { createHttp, Http, Params } from "./http";
 import { recall, remember, toId36, toNumericId } from "./ids";
@@ -199,7 +199,7 @@ export default class RedditClient extends BaseClient {
       signal,
     );
     const link = listing.data.children[0];
-    if (!link) throw new UnsupportedError("Post not found");
+    if (!link) throw notFound("Post not found");
     return postView(link.data);
   }
 
@@ -214,7 +214,7 @@ export default class RedditClient extends BaseClient {
       signal,
     );
     const found = listing.data.children[0];
-    if (!found) throw new UnsupportedError("Comment not found");
+    if (!found) throw notFound("Comment not found");
     return commentView(found.data, { path: this.knownPath(id) });
   }
 
@@ -935,8 +935,7 @@ export default class RedditClient extends BaseClient {
     const name = payload.name?.split("@")[0] ?? this.subredditName(payload.id!);
     const response = await this.http.get<SubThing>(`/r/${name}/about`);
     // Nonexistent subreddits redirect to a search listing
-    if (response.kind !== "t5")
-      throw new UnsupportedError("Subreddit not found");
+    if (response.kind !== "t5") throw notFound("Subreddit not found");
 
     return {
       community_view: communityView(response.data),
@@ -945,14 +944,13 @@ export default class RedditClient extends BaseClient {
   }
 
   async listCommunities(payload: ListCommunities) {
-    const path =
-      payload.type_ === "subscribed" && this.username
-        ? "/subreddits/mine/subscriber"
-        : payload.type_ === "moderator_view" && this.username
-          ? "/subreddits/mine/moderator"
-          : payload.sort === "New"
-            ? "/subreddits/new"
-            : "/subreddits/popular";
+    const path = (() => {
+      if (this.username && payload.type_ === "subscribed")
+        return "/subreddits/mine/subscriber";
+      if (this.username && payload.type_ === "moderator_view")
+        return "/subreddits/mine/moderator";
+      return payload.sort === "New" ? "/subreddits/new" : "/subreddits/popular";
+    })();
     const listing = await this.http.get<Listing<SubThing>>(path, {
       limit: limitOf(payload.limit),
       after: after(payload.page_cursor),
@@ -1080,12 +1078,16 @@ export default class RedditClient extends BaseClient {
     const name =
       ("username" in payload && payload.username?.split("@")[0]) ||
       this.userName(payload.person_id!);
-    const where =
-      payload.type === "posts"
-        ? "submitted"
-        : payload.type === "comments"
-          ? "comments"
-          : "overview";
+    const where = (() => {
+      switch (payload.type) {
+        case "posts":
+          return "submitted";
+        case "comments":
+          return "comments";
+        default:
+          return "overview";
+      }
+    })();
     const [sort, t] = postSort(payload.sort ?? "New", payload.redditTime);
 
     return this.userContent(`/user/${name}/${where}`, {
@@ -1295,13 +1297,17 @@ export default class RedditClient extends BaseClient {
     payload: Parameters<BaseClient["getNotifications"]>[0],
   ) {
     this.me();
-    const where = payload.unread_only
-      ? "unread"
-      : payload.type_ === "mention"
-        ? "mentions"
-        : payload.type_ === "private_message"
-          ? "messages"
-          : "inbox";
+    const where = (() => {
+      if (payload.unread_only) return "unread";
+      switch (payload.type_) {
+        case "mention":
+          return "mentions";
+        case "private_message":
+          return "messages";
+        default:
+          return "inbox";
+      }
+    })();
 
     const listing = await this.http.get<
       Listing<InboxThing & { data: { replies?: unknown } }>
@@ -1617,8 +1623,10 @@ function reportReasons({ user_reports = [], mod_reports = [] }: Reported) {
   ].map((reason) => reason || "No reason given");
 }
 
-const voteValue = (isUpvote: boolean | undefined) =>
-  isUpvote === undefined ? 0 : isUpvote ? 1 : -1;
+function voteValue(isUpvote: boolean | undefined) {
+  if (isUpvote === undefined) return 0;
+  return isUpvote ? 1 : -1;
+}
 
 /** Reddit's vote endpoint returns nothing, so update the counts locally */
 function applyVote(

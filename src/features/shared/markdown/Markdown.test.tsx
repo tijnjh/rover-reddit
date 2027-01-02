@@ -29,12 +29,12 @@ it("links Reddit mentions without nesting links or rewriting code", () => {
     <Provider store={store}>
       <Markdown id="mentions">
         {
-          "Try r/space, /r/Astronomy and u/some-user. `r/code` [r/label](https://example.com)"
+          "Try r/space, /r/Astronomy, r/trailing/ and u/some-user. `r/code` [r/label](https://example.com)"
         }
       </Markdown>
     </Provider>,
   );
-  for (const name of ["r/space", "/r/Astronomy", "u/some-user"]) {
+  for (const name of ["r/space", "/r/Astronomy", "r/trailing", "u/some-user"]) {
     expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(
       `https://reddit.com/${name.replace(/^\//, "")}`,
     );

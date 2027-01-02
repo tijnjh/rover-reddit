@@ -29,11 +29,26 @@ const redditProxy = Object.fromEntries(
         "User-Agent": "web:rover:v0.1.0 (self-hosted Reddit client)",
       },
       configure: (proxy: {
-        on: (
+        on: ((
           event: "proxyReq",
           listener: (req: { removeHeader: (name: string) => void }) => void,
-        ) => void;
+        ) => void) &
+          ((
+            event: "proxyRes",
+            listener: (res: { headers: { location?: string } }) => void,
+          ) => void);
       }) => {
+        // Browsers can't follow redirects to Reddit itself, e.g. for a
+        // subreddit that doesn't exist
+        proxy.on("proxyRes", ({ headers }) => {
+          if (!headers.location) return;
+
+          const { origin, pathname, search } = new URL(
+            headers.location,
+            target,
+          );
+          if (origin === target) headers.location = path + pathname + search;
+        });
         proxy.on("proxyReq", (req) => {
           req.removeHeader("origin");
           req.removeHeader("referer");
