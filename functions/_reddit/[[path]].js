@@ -40,6 +40,16 @@ export async function onRequest({ request }) {
 
   const result = new Response(response.body, response);
   result.headers.delete("Set-Cookie");
+
+  // Browsers can't follow redirects to Reddit itself, e.g. for a subreddit that
+  // doesn't exist
+  const location = response.headers.get("Location");
+  if (location) {
+    const { origin, pathname, search } = new URL(location, target);
+    if (origin === "https://oauth.reddit.com")
+      result.headers.set("Location", `/_reddit/api${pathname}${search}`);
+  }
+
   result.headers.set("Cache-Control", "no-store");
   return result;
 }
