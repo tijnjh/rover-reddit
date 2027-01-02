@@ -5,7 +5,6 @@ import { useAppSelector } from "#/store";
 
 import Browse from "./Browse";
 import Enabled from "./Enabled";
-import HideInstance from "./HideInstance";
 import ResetTags from "./Reset";
 import StoreSource from "./StoreSource";
 import TagSvg from "./tag.svg?react";
@@ -30,7 +29,6 @@ export default function TagsSettings() {
           </IonList>
           <IonList inset>
             <TrackVotes />
-            <HideInstance />
             <StoreSource />
             <ResetTags />
           </IonList>
